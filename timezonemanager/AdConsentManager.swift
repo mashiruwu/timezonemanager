@@ -9,11 +9,11 @@ final class AdConsentManager: ObservableObject {
     @Published var canRequestAds: Bool = false
     
     private init() {
-        self.canRequestAds = UMPConsentInformation.sharedInstance.canRequestAds
+        self.canRequestAds = ConsentInformation.shared.canRequestAds
     }
     
     func gatherConsent() {
-        let parameters = UMPRequestParameters()
+        let parameters = RequestParameters()
         
         // For testing purposes, you can uncomment and configure this:
         // let debugSettings = UMPDebugSettings()
@@ -21,7 +21,7 @@ final class AdConsentManager: ObservableObject {
         // debugSettings.geography = .EEA
         // parameters.debugSettings = debugSettings
         
-        UMPConsentInformation.sharedInstance.requestConsentInfoUpdate(with: parameters) { [weak self] error in
+        ConsentInformation.shared.requestConsentInfoUpdate(with: parameters) { [weak self] error in
             if let error = error {
                 #if DEBUG
                 print("Error requesting consent info update: \(error.localizedDescription)")
@@ -38,7 +38,7 @@ final class AdConsentManager: ObservableObject {
     }
     
     private func loadAndPresentIfRequired() {
-        UMPConsentForm.loadAndPresentIfRequired(from: nil) { [weak self] error in
+        ConsentForm.loadAndPresentIfRequired(from: nil) { [weak self] error in
             if let error = error {
                 #if DEBUG
                 print("Error loading or presenting UMP consent form: \(error.localizedDescription)")
@@ -50,6 +50,6 @@ final class AdConsentManager: ObservableObject {
     }
     
     private func updateConsentState() {
-        self.canRequestAds = UMPConsentInformation.sharedInstance.canRequestAds
+        self.canRequestAds = ConsentInformation.shared.canRequestAds
     }
 }
