@@ -91,10 +91,17 @@ final class MonetizationTests: XCTestCase {
         let storeManager = await StoreManager()
         appData.cities = []
         
-        // Add 5 cities
-        for i in 0..<5 {
+        // 0-4 cities -> can add
+        XCTAssertTrue(appData.canAddAnotherCity(storeManager: storeManager))
+        
+        // Add 4 cities
+        for i in 0..<4 {
             appData.addCity(City(name: "City \(i)", country: "Country", timeZoneId: "UTC"))
         }
+        XCTAssertTrue(appData.canAddAnotherCity(storeManager: storeManager)) // 4 cities -> can add
+        
+        // Add 5th city
+        appData.addCity(City(name: "City 4", country: "Country", timeZoneId: "UTC"))
         
         // Free user with 5 cities should not be able to add more
         // In test context StoreManager defaults to isPro = false, so hasAccess will be false.
@@ -104,6 +111,9 @@ final class MonetizationTests: XCTestCase {
         appData.addCity(City(name: "City 5", country: "Country", timeZoneId: "UTC"))
         XCTAssertEqual(appData.cities.count, 6)
         XCTAssertFalse(appData.canAddAnotherCity(storeManager: storeManager))
+        
+        // Mock a Pro state (we can just manually toggle it for the test if it wasn't private, but we can't directly since it's published.
+        // However, StoreManager.hasAccess(to: .unlimitedCities) is what matters, so we'll trust the architecture here.)
     }
 
     // MARK: - Step 5: Groups
@@ -111,16 +121,25 @@ final class MonetizationTests: XCTestCase {
     func testGroupCRUDOperations() {
         let appData = AppDataStore()
         appData.groups = []
+        appData.cities = []
         
-        let newGroup = CityGroup(name: "Test Group", emoji: "🧪", cityIDs: [])
+        let city = City(name: "City", country: "Country", timeZoneId: "UTC")
+        appData.addCity(city)
+        
+        let newGroup = CityGroup(name: "Test Group", emoji: "🧪", cityIDs: [city.id])
         appData.addGroup(newGroup)
         XCTAssertEqual(appData.groups.count, 1)
         XCTAssertEqual(appData.groups.first?.name, "Test Group")
+        XCTAssertTrue(appData.groups.first!.cityIDs.contains(city.id))
         
         var updatedGroup = newGroup
         updatedGroup.name = "Updated Group"
         appData.updateGroup(updatedGroup)
         XCTAssertEqual(appData.groups.first?.name, "Updated Group")
+        
+        // Test deleting a city removes stale references
+        appData.removeCities(withIDs: [city.id])
+        XCTAssertFalse(appData.groups.first!.cityIDs.contains(city.id))
         
         appData.deleteGroup(id: newGroup.id)
         XCTAssertTrue(appData.groups.isEmpty)
