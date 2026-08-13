@@ -21,6 +21,8 @@ struct SettingsView: View {
     @AppStorage("workStartHour") private var workStartHour: Int = 9
     @AppStorage("workEndHour") private var workEndHour: Int = 18
     @AppStorage("startOfWeek") private var startOfWeek: StartOfWeek = .monday
+    
+    @ObservedObject var viewModel: TimezoneViewModel
 
     var body: some View {
         NavigationStack {
@@ -38,6 +40,9 @@ struct SettingsView: View {
                 
                 Section(header: Text("Default Meeting Hours"), footer: Text("These hours are used to calculate contact status and best meeting times.")) {
                     Stepper("Work starts at: \(formattedHour(workStartHour))", value: $workStartHour, in: 0...23)
+                        .onChange(of: workStartHour) { newValue in
+                            NotificationService.shared.rescheduleAllNotifications(cities: viewModel.cities, workStartHour: newValue)
+                        }
                     Stepper("Work ends at: \(formattedHour(workEndHour))", value: $workEndHour, in: 0...23)
                 }
                 

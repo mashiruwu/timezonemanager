@@ -6,8 +6,8 @@ public struct EditCitySheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var storeManager: StoreManager
     @State private var showPaywall: Bool = false
+    @State private var showSettingsAlert: Bool = false
     @ObservedObject var viewModel: TimezoneViewModel
-    @AppStorage("workStartHour") private var workStartHour: Int = 9
 
     init(city: Binding<City>, viewModel: TimezoneViewModel) {
         self._city = city
@@ -88,13 +88,53 @@ public struct EditCitySheet: View {
                     }
                 }
                 
-                if storeManager.isPro {
-                    Section(header: Text("Notifications")) {
-                        Button("Notify when available (\(workStartHour):00 local time)") {
-                            Task {
-                                try? await NotificationService.shared.scheduleAvailabilityNotification(for: city, atLocalHour: workStartHour)
+                Section(header: Text("Notifications")) {
+                    if storeManager.isPro {
+                        Toggle("Notify when available", isOn: Binding(
+                            get: { city.notifyWhenAvailable },
+                            set: { newValue in
+                                if newValue {
+                                    Task {
+                                        let status = await NotificationService.shared.checkPermissionStatus()
+                                        if status == .denied {
+                                            showSettingsAlert = true
+                                        } else {
+                                            city.notifyWhenAvailable = true
+                                            // The TimezoneViewModel handles scheduling on update
+                                        }
+                                    }
+                                } else {
+                                    city.notifyWhenAvailable = false
+                                }
+                            }
+                        ))
+                        
+                        if showSettingsAlert {
+                            Text("Notifications are disabled. Please enable them in iOS Settings.")
+                                .font(.caption)
+                                .foregroundColor(.red)
+                        }
+                    } else {
+                        Button {
+                            showPaywall = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "bell.fill")
+                                    .foregroundStyle(.secondary)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Notify when available")
+                                        .foregroundStyle(.primary)
+                                    Text("Pro Feature")
+                                        .font(.caption)
+                                        .foregroundStyle(.purple)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
                             }
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }

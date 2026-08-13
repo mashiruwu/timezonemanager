@@ -10,8 +10,9 @@ struct City: Identifiable, Equatable, Codable {
     var emoji: String?
     var isPinned: Bool
     var groupName: String?
+    var notifyWhenAvailable: Bool
 
-    init(id: UUID = UUID(), name: String, country: String, timeZoneId: String, subtitle: String? = nil, personName: String? = nil, emoji: String? = nil, isPinned: Bool = false, groupName: String? = nil) {
+    init(id: UUID = UUID(), name: String, country: String, timeZoneId: String, subtitle: String? = nil, personName: String? = nil, emoji: String? = nil, isPinned: Bool = false, groupName: String? = nil, notifyWhenAvailable: Bool = false) {
         self.id = id
         self.name = name
         self.country = country
@@ -21,6 +22,7 @@ struct City: Identifiable, Equatable, Codable {
         self.emoji = emoji
         self.isPinned = isPinned
         self.groupName = groupName
+        self.notifyWhenAvailable = notifyWhenAvailable
     }
     
     init(from decoder: Decoder) throws {
@@ -34,5 +36,6 @@ struct City: Identifiable, Equatable, Codable {
         self.emoji = try container.decodeIfPresent(String.self, forKey: .emoji)
         self.isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         self.groupName = try container.decodeIfPresent(String.self, forKey: .groupName)
+        self.notifyWhenAvailable = try container.decodeIfPresent(Bool.self, forKey: .notifyWhenAvailable) ?? false
     }
 }

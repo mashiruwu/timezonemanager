@@ -204,12 +204,18 @@ class TimezoneViewModel: ObservableObject {
     }
 
     func removeCities(at offsets: IndexSet) {
+        for index in offsets {
+            NotificationService.shared.cancelNotification(for: cities[index].id)
+        }
         cities.remove(atOffsets: offsets)
         saveCities()
     }
 
     func removeCities(withIDs ids: [City.ID]) {
         guard !ids.isEmpty else { return }
+        for id in ids {
+            NotificationService.shared.cancelNotification(for: id)
+        }
         let idsToRemove = Set(ids)
         cities.removeAll { idsToRemove.contains($0.id) }
         saveCities()
@@ -224,6 +230,16 @@ class TimezoneViewModel: ObservableObject {
         if let index = cities.firstIndex(where: { $0.id == city.id }) {
             cities[index] = city
             saveCities()
+            
+            if city.notifyWhenAvailable {
+                let hour = UserDefaults.standard.integer(forKey: "workStartHour")
+                let workStartHour = hour == 0 && UserDefaults.standard.object(forKey: "workStartHour") == nil ? 9 : hour
+                Task {
+                    try? await NotificationService.shared.scheduleAvailabilityNotification(for: city, workStartHour: workStartHour)
+                }
+            } else {
+                NotificationService.shared.cancelNotification(for: city.id)
+            }
         }
     }
 

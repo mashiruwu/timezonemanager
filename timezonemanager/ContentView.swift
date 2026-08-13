@@ -21,7 +21,7 @@ struct ContentView: View {
                             Label("Plan", systemImage: "calendar")
                         }
                     
-                    SettingsView()
+                    SettingsView(viewModel: viewModel)
                         .tabItem {
                             Label("Settings", systemImage: "gearshape")
                         }

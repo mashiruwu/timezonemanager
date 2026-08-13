@@ -77,6 +77,12 @@ final class MonetizationTests: XCTestCase {
         let dateOutside = cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 20, minute: 0))! // 20:00
         XCTAssertEqual(provider.status(for: dateOutside, in: tz), .outsideWorkingHours)
     }
+    
+    // MARK: - Step 8: Notifications
+    func testNotificationModelToggle() {
+        let city = City(name: "Test", country: "Test", timeZoneId: "UTC", notifyWhenAvailable: true)
+        XCTAssertTrue(city.notifyWhenAvailable)
+    }
 
     // MARK: - Step 4: City Limit
     @MainActor
