@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		8BEFEF62302E7DF800C23AAA /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 8BEFEF61302E7DF800C23AAA /* GoogleMobileAds */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		8B7CC0FB2FF2A3B10035C333 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -66,6 +70,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8BEFEF62302E7DF800C23AAA /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -159,6 +164,7 @@
 			);
 			name = timezonemanager;
 			packageProductDependencies = (
+				8BEFEF61302E7DF800C23AAA /* GoogleMobileAds */,
 			);
 			productName = timezonemanager;
 			productReference = 8B9936112F07E44600F570F8 /* timezonemanager.app */;
@@ -196,6 +202,9 @@
 			);
 			mainGroup = 8B9936082F07E44600F570F8;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				8BEFEF60302E7DF800C23AAA /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 8B9936122F07E44600F570F8 /* Products */;
 			projectDirPath = "";
@@ -488,6 +497,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy Pro";
+				INFOPLIST_KEY_GADApplicationIdentifier = "ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -524,6 +534,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy Pro";
+				INFOPLIST_KEY_GADApplicationIdentifier = "ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -589,6 +600,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		8BEFEF60302E7DF800C23AAA /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.7.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8BEFEF61302E7DF800C23AAA /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8BEFEF60302E7DF800C23AAA /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8B9936092F07E44600F570F8 /* Project object */;
 }

@@ -6,6 +6,8 @@
 //
 
 import SwiftUI
+import GoogleMobileAds
+import Combine
 
 @main
 struct TimezoneManagerApp: App {
@@ -15,6 +17,15 @@ struct TimezoneManagerApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(storeManager)
+                .onAppear {
+                    // Gather consent and initialize Ads
+                    AdConsentManager.shared.gatherConsent()
+                }
+                .onReceive(AdConsentManager.shared.$canRequestAds) { canRequestAds in
+                    if canRequestAds {
+                        GADMobileAds.sharedInstance().start(completionHandler: nil)
+                    }
+                }
         }
     }
 }
