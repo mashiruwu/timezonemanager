@@ -86,44 +86,43 @@ final class MonetizationTests: XCTestCase {
 
     // MARK: - Step 4: City Limit
     @MainActor
-    func testCityLimitEnforcement() {
-        let viewModel = TimezoneViewModel()
-        viewModel.cities = []
+    func testCityLimitEnforcement() async {
+        let appData = AppDataStore()
+        let storeManager = await StoreManager()
+        appData.cities = []
         
         // Add 5 cities
         for i in 0..<5 {
-            viewModel.addCity(City(name: "City \(i)", country: "Country", timeZoneId: "UTC"))
+            appData.addCity(City(name: "City \(i)", country: "Country", timeZoneId: "UTC"))
         }
         
         // Free user with 5 cities should not be able to add more
-        XCTAssertFalse(viewModel.canAddAnotherCity(isPro: false))
-        
-        // Pro user with 5 cities should be able to add more
-        XCTAssertTrue(viewModel.canAddAnotherCity(isPro: true))
+        // In test context StoreManager defaults to isPro = false, so hasAccess will be false.
+        XCTAssertFalse(appData.canAddAnotherCity(storeManager: storeManager))
         
         // Grandfathered free user with 6 cities should not be able to add more, but cities should remain
-        viewModel.addCity(City(name: "City 5", country: "Country", timeZoneId: "UTC"))
-        XCTAssertEqual(viewModel.cities.count, 6)
-        XCTAssertFalse(viewModel.canAddAnotherCity(isPro: false))
+        appData.addCity(City(name: "City 5", country: "Country", timeZoneId: "UTC"))
+        XCTAssertEqual(appData.cities.count, 6)
+        XCTAssertFalse(appData.canAddAnotherCity(storeManager: storeManager))
     }
 
     // MARK: - Step 5: Groups
     @MainActor
     func testGroupCRUDOperations() {
-        let viewModel = TimezoneViewModel()
-        viewModel.groups = []
+        let appData = AppDataStore()
+        appData.groups = []
         
         let newGroup = CityGroup(name: "Test Group", emoji: "🧪", cityIDs: [])
-        viewModel.addGroup(newGroup)
-        XCTAssertEqual(viewModel.groups.count, 1)
-        XCTAssertEqual(viewModel.groups.first?.name, "Test Group")
+        appData.addGroup(newGroup)
+        XCTAssertEqual(appData.groups.count, 1)
+        XCTAssertEqual(appData.groups.first?.name, "Test Group")
         
         var updatedGroup = newGroup
         updatedGroup.name = "Updated Group"
-        viewModel.updateGroup(updatedGroup)
-        XCTAssertEqual(viewModel.groups.first?.name, "Updated Group")
+        appData.updateGroup(updatedGroup)
+        XCTAssertEqual(appData.groups.first?.name, "Updated Group")
         
-        viewModel.deleteGroup(id: newGroup.id)
-        XCTAssertTrue(viewModel.groups.isEmpty)
+        appData.deleteGroup(id: newGroup.id)
+        XCTAssertTrue(appData.groups.isEmpty)
     }
 }

@@ -3,14 +3,14 @@ import SwiftUI
 struct ManageGroupsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var storeManager: StoreManager
-    @ObservedObject var viewModel: TimezoneViewModel
+    @EnvironmentObject private var appData: AppDataStore
     @State private var groupToEdit: CityGroup?
     @State private var showCreateGroup = false
 
     var body: some View {
         NavigationStack {
             List {
-                if viewModel.groups.isEmpty {
+                if appData.groups.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "folder.badge.plus")
                             .font(.system(size: 40))
@@ -26,7 +26,7 @@ struct ManageGroupsSheet: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                 } else {
-                    ForEach(viewModel.groups) { group in
+                    ForEach(appData.groups) { group in
                         Button {
                             groupToEdit = group
                         } label: {
@@ -46,7 +46,7 @@ struct ManageGroupsSheet: View {
                     }
                     .onDelete { offsets in
                         for offset in offsets {
-                            viewModel.deleteGroup(id: viewModel.groups[offset].id)
+                            appData.deleteGroup(id: appData.groups[offset].id)
                         }
                     }
                 }
@@ -66,10 +66,10 @@ struct ManageGroupsSheet: View {
                 }
             }
             .sheet(isPresented: $showCreateGroup) {
-                GroupFormSheet(viewModel: viewModel, groupToEdit: nil)
+                GroupFormSheet(groupToEdit: nil)
             }
             .sheet(item: $groupToEdit) { group in
-                GroupFormSheet(viewModel: viewModel, groupToEdit: group)
+                GroupFormSheet(groupToEdit: group)
             }
         }
     }
@@ -77,7 +77,7 @@ struct ManageGroupsSheet: View {
 
 struct GroupFormSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject var viewModel: TimezoneViewModel
+    @EnvironmentObject private var appData: AppDataStore
     var groupToEdit: CityGroup?
     
     @State private var name: String = ""
@@ -93,7 +93,7 @@ struct GroupFormSheet: View {
                 }
                 
                 Section(header: Text("Cities")) {
-                    ForEach(viewModel.cities) { city in
+                    ForEach(appData.cities) { city in
                         Button {
                             if selectedCityIDs.contains(city.id) {
                                 selectedCityIDs.remove(city.id)
@@ -131,9 +131,9 @@ struct GroupFormSheet: View {
                             cityIDs: Array(selectedCityIDs)
                         )
                         if groupToEdit != nil {
-                            viewModel.updateGroup(newGroup)
+                            appData.updateGroup(newGroup)
                         } else {
-                            viewModel.addGroup(newGroup)
+                            appData.addGroup(newGroup)
                         }
                         dismiss()
                     }

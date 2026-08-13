@@ -133,7 +133,7 @@ public struct AddCitySheet: View {
 
             Section(header: Text("Personalize")) {
                 Button {
-                    if !storeManager.isPro {
+                    if !storeManager.hasAccess(to: .personalizeCity) {
                         showPaywall = true
                     }
                 } label: {
@@ -143,7 +143,7 @@ public struct AddCitySheet: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Person name and emoji")
                                 .foregroundStyle(.primary)
-                            if !storeManager.isPro {
+                            if !storeManager.hasAccess(to: .personalizeCity) {
                                 Text("Pro Feature")
                                     .font(.caption)
                                     .foregroundStyle(.purple)

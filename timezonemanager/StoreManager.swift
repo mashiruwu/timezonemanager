@@ -10,6 +10,18 @@ class StoreManager: ObservableObject {
     @Published var isPurchasing: Bool = false
     @Published var purchaseError: String? = nil
     
+    private let entitlementID = "pro_lifetime"
+    
+    func hasAccess(to feature: ProFeature) -> Bool {
+        if isPro { return true }
+        // For V1, no features are available to free tier
+        // If we add intermediate tiers or free features later, handle them here.
+        switch feature {
+        case .unlimitedCities, .groups, .holidays, .availabilityNotifications, .removeAds, .personalizeCity:
+            return false
+        }
+    }
+    
     private let proProductID = "com.timezonemanager.pro"
     private var updateListenerTask: Task<Void, Never>? = nil
     

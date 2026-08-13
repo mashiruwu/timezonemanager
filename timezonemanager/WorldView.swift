@@ -4,6 +4,8 @@ struct WorldView: View {
     @ObservedObject var viewModel: TimezoneViewModel
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var storeManager: StoreManager
+    @EnvironmentObject private var appData: AppDataStore
+    @EnvironmentObject private var holidayManager: HolidayManager
     @State private var showAddSheet: Bool = false
     @State private var showPaywall: Bool = false
     @State private var searchText: String = ""
@@ -12,11 +14,11 @@ struct WorldView: View {
     @State private var showGroupsPaywall: Bool = false
 
     private var visibleCities: [City] {
-        viewModel.visibleCities(matching: searchText)
+        appData.visibleCities(matching: searchText)
     }
 
     private var canMoveRows: Bool {
-        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.hasPinnedCities && viewModel.selectedGroupId == nil
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !appData.hasPinnedCities && appData.selectedGroupId == nil
     }
 
     var body: some View {
@@ -48,7 +50,7 @@ struct WorldView: View {
                     cityList
                         .searchable(text: $searchText, prompt: "Search cities or people")
 
-                    if !storeManager.isPro {
+                    if !storeManager.hasAccess(to: .removeAds) {
                         AdBannerView()
                     }
                 }
@@ -57,7 +59,10 @@ struct WorldView: View {
         }
         .sheet(isPresented: $showAddSheet) {
             AddCitySheet { newCity in
-                viewModel.addCity(newCity)
+                appData.addCity(newCity)
+                Task {
+                    await holidayManager.fetchHolidays(for: Calendar.current.component(.year, from: Date()), cities: appData.cities)
+                }
             }
         }
         .sheet(isPresented: $showPaywall) {
@@ -77,7 +82,7 @@ struct WorldView: View {
     private var cityList: some View {
         List {
             ForEach(visibleCities) { city in
-                let holiday = viewModel.cachedHolidays[city.timeZoneId]?.first(where: {
+                let holiday = holidayManager.cachedHolidays[city.timeZoneId]?.first(where: {
                     Calendar.current.isDate($0.date, inSameDayAs: viewModel.displayNow)
                 })?.name
                 
@@ -86,7 +91,7 @@ struct WorldView: View {
                     baseTimeZone: viewModel.baseTimeZone,
                     city: city,
                     holiday: holiday,
-                    onTogglePin: { viewModel.togglePin(for: city) },
+                    onTogglePin: { appData.togglePin(for: city) },
                     onEdit: { cityToEdit = city }
                 )
                 .moveDisabled(!canMoveRows)
@@ -107,10 +112,10 @@ struct WorldView: View {
 
     @ViewBuilder
     private var stateRow: some View {
-        if viewModel.cities.isEmpty {
+        if appData.cities.isEmpty {
             WorldEmptyState(
                 onAdd: { showAddSheet = true },
-                onLoadSamples: { viewModel.loadSampleCities() }
+                onLoadSamples: { appData.loadSampleCities() }
             )
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -126,11 +131,11 @@ struct WorldView: View {
     private func editBinding(for city: City) -> Binding<City> {
         Binding(
             get: {
-                viewModel.cities.first(where: { $0.id == city.id }) ?? city
+                appData.cities.first(where: { $0.id == city.id }) ?? city
             },
             set: { updatedCity in
                 cityToEdit = updatedCity
-                viewModel.updateCity(updatedCity)
+                appData.updateCity(updatedCity)
             }
         )
     }
@@ -140,12 +145,12 @@ struct WorldView: View {
         let ids = offsets.compactMap { index in
             cities.indices.contains(index) ? cities[index].id : nil
         }
-        viewModel.removeCities(withIDs: ids)
+        appData.removeCities(withIDs: ids)
     }
 
     private func moveVisibleCitiesIfAllowed(from source: IndexSet, to destination: Int) {
         guard canMoveRows else { return }
-        viewModel.moveCities(from: source, to: destination)
+        appData.moveCities(from: source, to: destination)
     }
 
     private var background: some View {
@@ -249,7 +254,7 @@ struct WorldView: View {
 
     private var floatingAddButton: some View {
         Button {
-            if !viewModel.canAddAnotherCity(isPro: storeManager.isPro) {
+            if !appData.canAddAnotherCity(storeManager: storeManager) {
                 showPaywall = true
             } else {
                 showAddSheet = true
@@ -275,29 +280,29 @@ struct WorldView: View {
                 GroupChip(
                     title: "All",
                     emoji: nil,
-                    isSelected: viewModel.selectedGroupId == nil,
-                    action: { viewModel.selectedGroupId = nil }
+                    isSelected: appData.selectedGroupId == nil,
+                    action: { appData.selectedGroupId = nil }
                 )
 
                 let pinnedUUID = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
                 GroupChip(
                     title: "Pinned",
                     emoji: "📌",
-                    isSelected: viewModel.selectedGroupId == pinnedUUID,
-                    action: { viewModel.selectedGroupId = pinnedUUID }
+                    isSelected: appData.selectedGroupId == pinnedUUID,
+                    action: { appData.selectedGroupId = pinnedUUID }
                 )
                 
-                ForEach(viewModel.groups) { group in
+                ForEach(appData.groups) { group in
                     GroupChip(
                         title: group.name,
                         emoji: group.emoji,
-                        isSelected: viewModel.selectedGroupId == group.id,
-                        action: { viewModel.selectedGroupId = group.id }
+                        isSelected: appData.selectedGroupId == group.id,
+                        action: { appData.selectedGroupId = group.id }
                     )
                 }
 
                 Button {
-                    if storeManager.isPro {
+                    if storeManager.hasAccess(to: .groups) {
                         showManageGroupsSheet = true
                     } else {
                         showGroupsPaywall = true
@@ -312,7 +317,7 @@ struct WorldView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(Color(.secondarySystemBackground))
-                    .foregroundColor(storeManager.isPro ? .blue : .purple)
+                    .foregroundColor(storeManager.hasAccess(to: .groups) ? .blue : .purple)
                     .clipShape(Capsule())
                 }
             }

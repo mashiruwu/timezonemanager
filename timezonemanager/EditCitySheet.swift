@@ -7,11 +7,10 @@ public struct EditCitySheet: View {
     @EnvironmentObject private var storeManager: StoreManager
     @State private var showPaywall: Bool = false
     @State private var showSettingsAlert: Bool = false
-    @ObservedObject var viewModel: TimezoneViewModel
+    @EnvironmentObject private var appData: AppDataStore
 
-    init(city: Binding<City>, viewModel: TimezoneViewModel) {
+    init(city: Binding<City>) {
         self._city = city
-        self.viewModel = viewModel
     }
 
     public var body: some View {
@@ -25,7 +24,7 @@ public struct EditCitySheet: View {
                 }
 
                 Section(header: Text("Personalize")) {
-                    if storeManager.isPro {
+                    if storeManager.hasAccess(to: .personalizeCity) {
                         TextField("Person Name", text: Binding(
                             get: { city.personName ?? "" },
                             set: { city.personName = $0.isEmpty ? nil : $0 }
@@ -35,10 +34,10 @@ public struct EditCitySheet: View {
                             set: { city.emoji = $0.isEmpty ? nil : $0 }
                         ))
                         
-                        if !viewModel.groups.isEmpty {
+                        if !appData.groups.isEmpty {
                             NavigationLink("Manage Groups") {
                                 List {
-                                    ForEach(viewModel.groups) { group in
+                                    ForEach(appData.groups) { group in
                                         Button {
                                             var updatedGroup = group
                                             if updatedGroup.cityIDs.contains(city.id) {
@@ -46,7 +45,7 @@ public struct EditCitySheet: View {
                                             } else {
                                                 updatedGroup.cityIDs.append(city.id)
                                             }
-                                            viewModel.updateGroup(updatedGroup)
+                                            appData.updateGroup(updatedGroup)
                                         } label: {
                                             HStack {
                                                 Text(group.emoji ?? "📁")
@@ -89,7 +88,7 @@ public struct EditCitySheet: View {
                 }
                 
                 Section(header: Text("Notifications")) {
-                    if storeManager.isPro {
+                    if storeManager.hasAccess(to: .availabilityNotifications) {
                         Toggle("Notify when available", isOn: Binding(
                             get: { city.notifyWhenAvailable },
                             set: { newValue in
@@ -100,7 +99,7 @@ public struct EditCitySheet: View {
                                             showSettingsAlert = true
                                         } else {
                                             city.notifyWhenAvailable = true
-                                            // The TimezoneViewModel handles scheduling on update
+                                            // The AppDataStore handles scheduling on update
                                         }
                                     }
                                 } else {

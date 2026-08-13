@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var viewModel = TimezoneViewModel()
+    @StateObject private var appData = AppDataStore()
+    @StateObject private var holidayManager = HolidayManager()
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding: Bool = false
     @AppStorage("themePreference") private var themePreference: ThemePreference = .system
 
@@ -15,17 +17,24 @@ struct ContentView: View {
                         .tabItem {
                             Label("World", systemImage: "globe")
                         }
+                        .onAppear {
+                            Task {
+                                await holidayManager.fetchHolidays(for: Calendar.current.component(.year, from: Date()), cities: appData.cities)
+                            }
+                        }
                     
                     PlanView(viewModel: viewModel)
                         .tabItem {
-                            Label("Plan", systemImage: "calendar")
+                            Label("Plan", systemImage: "calendar.badge.clock")
                         }
                     
-                    SettingsView(viewModel: viewModel)
+                    SettingsView()
                         .tabItem {
-                            Label("Settings", systemImage: "gearshape")
+                            Label("Settings", systemImage: "gear")
                         }
                 }
+                .environmentObject(appData)
+                .environmentObject(holidayManager)
                 .tint(.purple)
             }
         }

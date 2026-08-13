@@ -4,6 +4,8 @@ struct PlanView: View {
     @ObservedObject var viewModel: TimezoneViewModel
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var storeManager: StoreManager
+    @EnvironmentObject private var appData: AppDataStore
+    @EnvironmentObject private var holidayManager: HolidayManager
     @State private var showBestTimeSheet: Bool = false
 
     var body: some View {
@@ -17,7 +19,7 @@ struct PlanView: View {
                     }
                     bestTimeButton
                     
-                    if !storeManager.isPro {
+                    if !storeManager.hasAccess(to: .removeAds) {
                         AdBannerView()
                     }
                 }
@@ -30,8 +32,8 @@ struct PlanView: View {
                     now: viewModel.displayNow,
                     baseCityName: viewModel.baseCityName,
                     baseTimeZone: viewModel.baseTimeZone,
-                    cities: viewModel.cities,
-                    cachedHolidays: viewModel.cachedHolidays
+                    cities: appData.cities,
+                    cachedHolidays: holidayManager.cachedHolidays
                 )
             }
         }
@@ -92,13 +94,13 @@ struct PlanView: View {
 
     private var citiesPreview: some View {
         VStack(spacing: 0) {
-            if viewModel.cities.isEmpty {
+            if appData.cities.isEmpty {
                 ContentUnavailableView("No cities yet", systemImage: "globe", description: Text("Add cities on the World tab to preview time changes."))
                     .foregroundStyle(.primary, .secondary)
                     .padding()
             } else {
-                ForEach(viewModel.cities) { city in
-                    let holiday = viewModel.cachedHolidays[city.timeZoneId]?.first(where: {
+                ForEach(appData.cities) { city in
+                    let holiday = holidayManager.cachedHolidays[city.timeZoneId]?.first(where: {
                         Calendar.current.isDate($0.date, inSameDayAs: viewModel.displayNow)
                     })?.name
                 
@@ -112,7 +114,7 @@ struct PlanView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
 
-                    if city != viewModel.cities.last {
+                    if city != appData.cities.last {
                         Divider()
                     }
                 }
