@@ -23,7 +23,7 @@ struct TimezoneManagerApp: App {
                 }
                 .onReceive(AdConsentManager.shared.$canRequestAds) { canRequestAds in
                     if canRequestAds {
-                        GADMobileAds.sharedInstance().start(completionHandler: nil)
+                        MobileAds.shared.start(completionHandler: nil)
                     }
                 }
         }
