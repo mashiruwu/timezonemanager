@@ -4,8 +4,9 @@ import SwiftUI
 public struct EditCitySheet: View {
     @Binding var city: City
     @Environment(\.dismiss) private var dismiss
-
-    @State private var showPersonalizationPaywall: Bool = false
+    @EnvironmentObject private var storeManager: StoreManager
+    @State private var showPaywall: Bool = false
+    @AppStorage("workStartHour") private var workStartHour: Int = 9
 
     init(city: Binding<City>) {
         self._city = city
@@ -22,33 +23,56 @@ public struct EditCitySheet: View {
                 }
 
                 Section(header: Text("Personalize")) {
-                    Button {
-                        showPersonalizationPaywall = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "lock.fill")
-                                .foregroundStyle(.secondary)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Person name and emoji")
-                                    .foregroundStyle(.primary)
-                                Text("Coming soon")
-                                    .font(.caption)
+                    if storeManager.isPro {
+                        TextField("Person Name", text: Binding(
+                            get: { city.personName ?? "" },
+                            set: { city.personName = $0.isEmpty ? nil : $0 }
+                        ))
+                        TextField("Emoji", text: Binding(
+                            get: { city.emoji ?? "" },
+                            set: { city.emoji = $0.isEmpty ? nil : $0 }
+                        ))
+                        TextField("Group Name (e.g. Work)", text: Binding(
+                            get: { city.groupName ?? "" },
+                            set: { city.groupName = $0.isEmpty ? nil : $0 }
+                        ))
+                    } else {
+                        Button {
+                            showPaywall = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "lock.fill")
+                                    .foregroundStyle(.secondary)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Person name, emoji, groups")
+                                        .foregroundStyle(.primary)
+                                    Text("Pro Feature")
+                                        .font(.caption)
+                                        .foregroundStyle(.purple)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                
+                if storeManager.isPro {
+                    Section(header: Text("Notifications")) {
+                        Button("Notify when available (\(workStartHour):00 local time)") {
+                            Task {
+                                try? await NotificationService.shared.scheduleAvailabilityNotification(for: city, atLocalHour: workStartHour)
+                            }
                         }
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .navigationTitle("Edit Details")
-            .alert("Coming Soon", isPresented: $showPersonalizationPaywall) {
-                Button("OK", role: .cancel) { }
-            } message: {
-                Text("Adding a person name or custom emoji will be part of the upcoming subscription features.")
+            .sheet(isPresented: $showPaywall) {
+                ProPaywallView()
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

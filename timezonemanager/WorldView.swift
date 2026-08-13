@@ -3,7 +3,9 @@ import SwiftUI
 struct WorldView: View {
     @ObservedObject var viewModel: TimezoneViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var storeManager: StoreManager
     @State private var showAddSheet: Bool = false
+    @State private var showPaywall: Bool = false
     @State private var searchText: String = ""
     @State private var cityToEdit: City? = nil
 
@@ -12,7 +14,17 @@ struct WorldView: View {
     }
 
     private var canMoveRows: Bool {
-        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.hasPinnedCities
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.hasPinnedCities && !hasGroups
+    }
+    
+    private var hasGroups: Bool {
+        storeManager.isPro && visibleCities.contains(where: { $0.groupName?.isEmpty == false })
+    }
+
+    private var groupedCities: [(String, [City])] {
+        let cities = visibleCities
+        let grouped = Dictionary(grouping: cities) { $0.groupName?.isEmpty == false ? $0.groupName! : "Other" }
+        return grouped.sorted { $0.key < $1.key }
     }
 
     var body: some View {
@@ -42,6 +54,9 @@ struct WorldView: View {
                     cityList
                         .searchable(text: $searchText, prompt: "Search cities or people")
 
+                    if !storeManager.isPro {
+                        AdBannerView()
+                    }
                 }
             }
 
@@ -51,6 +66,9 @@ struct WorldView: View {
                 viewModel.addCity(newCity)
             }
         }
+        .sheet(isPresented: $showPaywall) {
+            ProPaywallView()
+        }
         .sheet(item: $cityToEdit) { city in
             EditCitySheet(city: editBinding(for: city))
         }
@@ -58,18 +76,39 @@ struct WorldView: View {
 
     private var cityList: some View {
         List {
-            ForEach(visibleCities) { city in
-                WorldCityListRow(
-                    now: viewModel.displayNow,
-                    baseTimeZone: viewModel.baseTimeZone,
-                    city: city,
-                    onTogglePin: { viewModel.togglePin(for: city) },
-                    onEdit: { cityToEdit = city }
-                )
-                .moveDisabled(!canMoveRows)
+            if hasGroups {
+                ForEach(groupedCities, id: \.0) { group in
+                    Section(header: Text(group.0).font(.headline).foregroundStyle(.primary)) {
+                        ForEach(group.1) { city in
+                            WorldCityListRow(
+                                now: viewModel.displayNow,
+                                baseTimeZone: viewModel.baseTimeZone,
+                                city: city,
+                                onTogglePin: { viewModel.togglePin(for: city) },
+                                onEdit: { cityToEdit = city }
+                            )
+                            .moveDisabled(true)
+                        }
+                        .onDelete { offsets in
+                            let ids = offsets.map { group.1[$0].id }
+                            viewModel.removeCities(withIDs: ids)
+                        }
+                    }
+                }
+            } else {
+                ForEach(visibleCities) { city in
+                    WorldCityListRow(
+                        now: viewModel.displayNow,
+                        baseTimeZone: viewModel.baseTimeZone,
+                        city: city,
+                        onTogglePin: { viewModel.togglePin(for: city) },
+                        onEdit: { cityToEdit = city }
+                    )
+                    .moveDisabled(!canMoveRows)
+                }
+                .onDelete(perform: deleteVisibleCities)
+                .onMove(perform: moveVisibleCitiesIfAllowed)
             }
-            .onDelete(perform: deleteVisibleCities)
-            .onMove(perform: moveVisibleCitiesIfAllowed)
 
             stateRow
 
@@ -226,7 +265,11 @@ struct WorldView: View {
 
     private var floatingAddButton: some View {
         Button {
-            showAddSheet = true
+            if viewModel.cities.count >= 5 && !storeManager.isPro {
+                showPaywall = true
+            } else {
+                showAddSheet = true
+            }
         } label: {
             ZStack {
                 Circle()
