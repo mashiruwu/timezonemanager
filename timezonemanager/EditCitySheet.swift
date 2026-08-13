@@ -72,7 +72,7 @@ public struct EditCitySheet: View {
             }
             .navigationTitle("Edit Details")
             .sheet(isPresented: $showPaywall) {
-                ProPaywallView()
+                ProPaywallView(contextText: "Personalize your cities with Pro.")
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

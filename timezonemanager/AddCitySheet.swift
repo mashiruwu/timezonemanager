@@ -160,7 +160,7 @@ public struct AddCitySheet: View {
         }
         .navigationTitle("Details")
         .sheet(isPresented: $showPaywall) {
-            ProPaywallView()
+            ProPaywallView(contextText: "Personalization is a Pro feature.")
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

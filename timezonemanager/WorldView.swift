@@ -67,7 +67,7 @@ struct WorldView: View {
             }
         }
         .sheet(isPresented: $showPaywall) {
-            ProPaywallView()
+            ProPaywallView(contextText: "You've reached the 5-city free limit.")
         }
         .sheet(item: $cityToEdit) { city in
             EditCitySheet(city: editBinding(for: city))
