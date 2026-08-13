@@ -3,6 +3,7 @@ import SwiftUI
 struct PlanView: View {
     @ObservedObject var viewModel: TimezoneViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var storeManager: StoreManager
     @State private var showBestTimeSheet: Bool = false
 
     var body: some View {
@@ -12,9 +13,13 @@ struct PlanView: View {
                 VStack(spacing: 24) {
                     scrubberSection
                     ScrollView {
-                        citiesPreview
+                    citiesPreview
                     }
                     bestTimeButton
+                    
+                    if !storeManager.isPro {
+                        AdBannerView()
+                    }
                 }
                 .padding(.vertical)
 
