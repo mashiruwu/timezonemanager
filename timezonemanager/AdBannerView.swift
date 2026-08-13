@@ -45,19 +45,19 @@ private struct AdBannerRepresentable: UIViewControllerRepresentable {
         Coordinator(self)
     }
 
-    class Coordinator: NSObject, GADBannerViewDelegate {
+    class Coordinator: NSObject, BannerViewDelegate {
         var parent: AdBannerRepresentable
 
         init(_ parent: AdBannerRepresentable) {
             self.parent = parent
         }
 
-        func bannerViewDidReceiveAd(_ bannerView: GADBannerView) {
+        func bannerViewDidReceiveAd(_ bannerView: BannerView) {
             parent.bannerHeight = bannerView.frame.height
             parent.adFailedToLoad = false
         }
 
-        func bannerView(_ bannerView: GADBannerView, didFailToReceiveAdWithError error: Error) {
+        func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
             #if DEBUG
             print("AdMob banner failed to load:", error)
             #endif
@@ -67,14 +67,14 @@ private struct AdBannerRepresentable: UIViewControllerRepresentable {
 }
 
 private class AdBannerViewController: UIViewController {
-    var bannerView: GADBannerView?
-    var delegate: GADBannerViewDelegate?
+    var bannerView: BannerView?
+    var delegate: BannerViewDelegate?
     var bannerWidth: CGFloat = 320
 
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        let banner = GADBannerView(adSize: GADCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(bannerWidth))
+        let banner = BannerView(adSize: currentOrientationAnchoredAdaptiveBanner(width: bannerWidth))
         banner.adUnitID = AdMobConfig.bannerAdUnitID
         banner.rootViewController = self
         banner.delegate = delegate
@@ -87,7 +87,7 @@ private class AdBannerViewController: UIViewController {
     
     private func loadAd() {
         if AdConsentManager.shared.canRequestAds {
-            let request = GADRequest()
+            let request = Request()
             bannerView?.load(request)
         }
     }

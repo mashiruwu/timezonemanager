@@ -23,6 +23,8 @@ struct SettingsView: View {
     @AppStorage("startOfWeek") private var startOfWeek: StartOfWeek = .monday
     
     @ObservedObject var viewModel: TimezoneViewModel
+    @EnvironmentObject var storeManager: StoreManager
+    @State private var showPaywall: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -62,8 +64,48 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                
+                Section(header: Text("Timezone Manager Pro")) {
+                    if storeManager.isPro {
+                        HStack {
+                            Text("Pro unlocked")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.green)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Unlimited cities, groups, holidays, smart notifications and no ads.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            
+                            Button {
+                                showPaywall = true
+                            } label: {
+                                Text("Unlock Pro")
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.purple)
+                        }
+                        .padding(.vertical, 4)
+                        
+                        Button("Restore Purchases") {
+                            Task {
+                                await storeManager.restorePurchases()
+                            }
+                        }
+                        .foregroundStyle(.purple)
+                    }
+                }
             }
             .navigationTitle("Settings")
+            .sheet(isPresented: $showPaywall) {
+                ProPaywallView()
+            }
         }
     }
     
