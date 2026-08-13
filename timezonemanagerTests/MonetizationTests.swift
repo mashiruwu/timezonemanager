@@ -40,4 +40,27 @@ final class MonetizationTests: XCTestCase {
         let holiday3 = HolidayService.shared.getHoliday(for: "Asia/Tokyo", on: halloweenDate)
         XCTAssertNil(holiday3) // Not defined for Tokyo
     }
+
+    // MARK: - Step 4: City Limit
+    @MainActor
+    func testCityLimitEnforcement() {
+        let viewModel = TimezoneViewModel()
+        viewModel.cities = []
+        
+        // Add 5 cities
+        for i in 0..<5 {
+            viewModel.addCity(City(name: "City \(i)", country: "Country", timeZoneId: "UTC"))
+        }
+        
+        // Free user with 5 cities should not be able to add more
+        XCTAssertFalse(viewModel.canAddAnotherCity(isPro: false))
+        
+        // Pro user with 5 cities should be able to add more
+        XCTAssertTrue(viewModel.canAddAnotherCity(isPro: true))
+        
+        // Grandfathered free user with 6 cities should not be able to add more, but cities should remain
+        viewModel.addCity(City(name: "City 5", country: "Country", timeZoneId: "UTC"))
+        XCTAssertEqual(viewModel.cities.count, 6)
+        XCTAssertFalse(viewModel.canAddAnotherCity(isPro: false))
+    }
 }

@@ -23,6 +23,12 @@ class TimezoneViewModel: ObservableObject {
         return TimeZone.current.identifier
     }
 
+    var freeCityLimit: Int { 5 }
+    
+    func canAddAnotherCity(isPro: Bool) -> Bool {
+        return isPro || cities.count < freeCityLimit
+    }
+
     init() {
         loadCities()
         startTimer()

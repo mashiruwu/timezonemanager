@@ -265,7 +265,7 @@ struct WorldView: View {
 
     private var floatingAddButton: some View {
         Button {
-            if viewModel.cities.count >= 5 && !storeManager.isPro {
+            if !viewModel.canAddAnotherCity(isPro: storeManager.isPro) {
                 showPaywall = true
             } else {
                 showAddSheet = true
