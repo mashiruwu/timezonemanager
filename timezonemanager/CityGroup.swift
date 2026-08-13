@@ -12,4 +12,12 @@ struct CityGroup: Identifiable, Codable, Equatable {
         self.emoji = emoji
         self.cityIDs = cityIDs
     }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        self.name = try container.decode(String.self, forKey: .name)
+        self.emoji = try container.decodeIfPresent(String.self, forKey: .emoji)
+        self.cityIDs = try container.decodeIfPresent([UUID].self, forKey: .cityIDs) ?? []
+    }
 }
