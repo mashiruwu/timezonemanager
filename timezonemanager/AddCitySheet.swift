@@ -11,10 +11,11 @@ public struct AddCitySheet: View {
     @State private var now: Date = Date()
     @State private var searchText: String = ""
 
+    @EnvironmentObject private var storeManager: StoreManager
     @State private var selectedPlace: ResolvedPlace? = nil
     @State private var isResolvingPlace: Bool = false
     @State private var resolutionError: String? = nil
-    @State private var showPersonalizationPaywall: Bool = false
+    @State private var showPaywall: Bool = false
 
     public var body: some View {
         NavigationStack {
@@ -132,7 +133,9 @@ public struct AddCitySheet: View {
 
             Section(header: Text("Personalize")) {
                 Button {
-                    showPersonalizationPaywall = true
+                    if !storeManager.isPro {
+                        showPaywall = true
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "lock.fill")
@@ -140,9 +143,11 @@ public struct AddCitySheet: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Person name and emoji")
                                 .foregroundStyle(.primary)
-                            Text("Coming soon")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            if !storeManager.isPro {
+                                Text("Pro Feature")
+                                    .font(.caption)
+                                    .foregroundStyle(.purple)
+                            }
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -154,10 +159,8 @@ public struct AddCitySheet: View {
             }
         }
         .navigationTitle("Details")
-        .alert("Coming Soon", isPresented: $showPersonalizationPaywall) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text("Adding a person name or custom emoji will be part of the upcoming subscription features.")
+        .sheet(isPresented: $showPaywall) {
+            ProPaywallView()
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
