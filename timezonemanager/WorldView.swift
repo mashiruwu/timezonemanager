@@ -77,10 +77,15 @@ struct WorldView: View {
     private var cityList: some View {
         List {
             ForEach(visibleCities) { city in
+                let holiday = viewModel.cachedHolidays[city.timeZoneId]?.first(where: {
+                    Calendar.current.isDate($0.date, inSameDayAs: viewModel.displayNow)
+                })?.name
+                
                 WorldCityListRow(
                     now: viewModel.displayNow,
                     baseTimeZone: viewModel.baseTimeZone,
                     city: city,
+                    holiday: holiday,
                     onTogglePin: { viewModel.togglePin(for: city) },
                     onEdit: { cityToEdit = city }
                 )
@@ -344,6 +349,7 @@ private struct WorldCityListRow: View {
     let now: Date
     let baseTimeZone: TimeZone
     let city: City
+    let holiday: String?
     let onTogglePin: () -> Void
     let onEdit: () -> Void
 
@@ -352,7 +358,8 @@ private struct WorldCityListRow: View {
             now: now,
             baseDate: now,
             baseTimeZone: baseTimeZone,
-            city: city
+            city: city,
+            holiday: holiday
         )
         .contentShape(Rectangle())
         .padding(.horizontal, 14)

@@ -24,6 +24,8 @@ struct SuggestionRow: View {
     let baseTimeZone: TimeZone
     let baseCityName: String
     let participants: [(name: String, tz: TimeZone, city: City?)]
+    let cachedHolidays: [String: [Holiday]]
+    let isPro: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -60,6 +62,23 @@ struct SuggestionRow: View {
                     }
                 }
                 .padding(.top, 2)
+            }
+            
+            if isPro {
+                let overlappingHolidays = getHolidaysForSuggestion()
+                if !overlappingHolidays.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(overlappingHolidays, id: \.name) { holiday in
+                            HStack(spacing: 4) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                Text("Holiday in \(holiday.location): \(holiday.name)")
+                            }
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.purple)
+                        }
+                    }
+                    .padding(.top, 2)
+                }
             }
             
             ShareLink(item: generateShareText()) {
@@ -105,5 +124,37 @@ struct SuggestionRow: View {
         }
         text += "\nGenerated with TimezoneManager"
         return text
+    }
+
+    private func getHolidaysForSuggestion() -> [(name: String, location: String)] {
+        var foundHolidays: [(name: String, location: String)] = []
+        let calendar = Calendar.current
+        
+        for p in participants {
+            if let cityHolidays = cachedHolidays[p.tz.identifier] {
+                // Calculate participant's local date for the suggestion start
+                let localStart = p.tz.secondsFromGMT(for: suggestion.start)
+                let localDate = suggestion.start.addingTimeInterval(TimeInterval(localStart))
+                
+                if let holiday = cityHolidays.first(where: {
+                    // Check if holiday matches year, month, day (it's safe to compare the Date objects if they are standard yyyy-MM-dd)
+                    calendar.isDate($0.date, inSameDayAs: suggestion.start) || 
+                    // Fallback to string comparison for robustness since timezones differ
+                    isSameDay(date1: $0.date, date2: suggestion.start, in: p.tz)
+                }) {
+                    foundHolidays.append((name: holiday.name, location: p.city?.personName ?? p.name))
+                }
+            }
+        }
+        
+        return foundHolidays
+    }
+    
+    private func isSameDay(date1: Date, date2: Date, in tz: TimeZone) -> Bool {
+        var cal = Calendar.current
+        cal.timeZone = tz
+        let comp1 = cal.dateComponents([.year, .month, .day], from: date1)
+        let comp2 = cal.dateComponents([.year, .month, .day], from: date2)
+        return comp1.year == comp2.year && comp1.month == comp2.month && comp1.day == comp2.day
     }
 }

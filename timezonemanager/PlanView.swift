@@ -30,7 +30,8 @@ struct PlanView: View {
                     now: viewModel.displayNow,
                     baseCityName: viewModel.baseCityName,
                     baseTimeZone: viewModel.baseTimeZone,
-                    cities: viewModel.cities
+                    cities: viewModel.cities,
+                    cachedHolidays: viewModel.cachedHolidays
                 )
             }
         }
@@ -97,11 +98,16 @@ struct PlanView: View {
                     .padding()
             } else {
                 ForEach(viewModel.cities) { city in
+                    let holiday = viewModel.cachedHolidays[city.timeZoneId]?.first(where: {
+                        Calendar.current.isDate($0.date, inSameDayAs: viewModel.displayNow)
+                    })?.name
+                
                     CityRowView(
                         now: viewModel.displayNow,
                         baseDate: viewModel.displayNow,
                         baseTimeZone: viewModel.baseTimeZone,
-                        city: city
+                        city: city,
+                        holiday: holiday
                     )
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)

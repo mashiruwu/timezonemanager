@@ -6,8 +6,10 @@ struct BestTimeSheet: View {
     let baseCityName: String
     let baseTimeZone: TimeZone
     let cities: [City]
+    let cachedHolidays: [String: [Holiday]]
 
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var storeManager: StoreManager
     @State private var durationMinutes: Int = 60
     @State private var stepMinutes: Int = 30
     @State private var horizonHours: Int = 48
@@ -141,7 +143,9 @@ struct BestTimeSheet: View {
                         suggestion: suggestion,
                         baseTimeZone: baseTimeZone,
                         baseCityName: baseCityName,
-                        participants: participants
+                        participants: participants,
+                        cachedHolidays: cachedHolidays,
+                        isPro: storeManager.isPro
                     )
                 }
             } header: {

@@ -23,22 +23,22 @@ final class MonetizationTests: XCTestCase {
     }
 
     // MARK: - Step 5: Local Holidays
-    func testHolidayService() {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        formatter.timeZone = TimeZone(identifier: "UTC")
+    func testHolidayService() async throws {
+        let provider = LocalHolidayProvider()
         
-        // Use noon UTC to avoid date shifting in local timezones like New York (UTC-4/5)
-        let newYearDate = formatter.date(from: "2026-01-01 12:00:00")!
-        let holiday1 = HolidayService.shared.getHoliday(for: "Europe/London", on: newYearDate)
-        XCTAssertEqual(holiday1, "New Year's Day")
+        let londonHolidays = try await provider.holidays(for: "Europe/London", year: 2026)
+        XCTAssertTrue(londonHolidays.contains(where: { $0.name == "New Year's Day" }))
+        XCTAssertTrue(londonHolidays.contains(where: { $0.name == "Halloween" }))
         
-        let halloweenDate = formatter.date(from: "2026-10-31 12:00:00")!
-        let holiday2 = HolidayService.shared.getHoliday(for: "America/New_York", on: halloweenDate)
-        XCTAssertEqual(holiday2, "Halloween")
+        let newYorkHolidays = try await provider.holidays(for: "America/New_York", year: 2026)
+        XCTAssertTrue(newYorkHolidays.contains(where: { $0.name == "Halloween" }))
+        XCTAssertTrue(newYorkHolidays.contains(where: { $0.name == "Independence Day" }))
         
-        let holiday3 = HolidayService.shared.getHoliday(for: "Asia/Tokyo", on: halloweenDate)
-        XCTAssertNil(holiday3) // Not defined for Tokyo
+        let tokyoHolidays = try await provider.holidays(for: "Asia/Tokyo", year: 2026)
+        // Tokyo only gets the global holidays (New Year's, Christmas, Valentine's)
+        XCTAssertTrue(tokyoHolidays.contains(where: { $0.name == "New Year's Day" }))
+        XCTAssertFalse(tokyoHolidays.contains(where: { $0.name == "Halloween" }))
+        XCTAssertFalse(tokyoHolidays.contains(where: { $0.name == "Independence Day" }))
     }
 
     // MARK: - Step 4: City Limit

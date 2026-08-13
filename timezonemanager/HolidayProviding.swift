@@ -1,0 +1,41 @@
+import Foundation
+
+struct Holiday: Identifiable, Codable, Hashable {
+    var id: String { name + date.description }
+    var name: String
+    var date: Date
+}
+
+protocol HolidayProviding {
+    /// Fetches holidays for a specific timezone and year.
+    func holidays(for timeZoneId: String, year: Int) async throws -> [Holiday]
+}
+
+class LocalHolidayProvider: HolidayProviding {
+    func holidays(for timeZoneId: String, year: Int) async throws -> [Holiday] {
+        // Mock holidays for demonstration, serving as an offline/local-first MVP
+        let holidaysMap: [String: [String: String]] = [
+            "01-01": ["global": "New Year's Day"],
+            "12-25": ["global": "Christmas Day"],
+            "10-31": ["America/New_York": "Halloween", "America/Los_Angeles": "Halloween", "Europe/London": "Halloween"],
+            "07-04": ["America/New_York": "Independence Day", "America/Los_Angeles": "Independence Day"],
+            "09-07": ["America/Sao_Paulo": "Independence Day"],
+            "02-14": ["global": "Valentine's Day"]
+        ]
+        
+        var results: [Holiday] = []
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = TimeZone(identifier: timeZoneId) ?? .current
+        
+        for (mmdd, locations) in holidaysMap {
+            if let specificHoliday = locations[timeZoneId] ?? locations["global"] {
+                if let date = formatter.date(from: "\(year)-\(mmdd)") {
+                    results.append(Holiday(name: specificHoliday, date: date))
+                }
+            }
+        }
+        
+        return results
+    }
+}

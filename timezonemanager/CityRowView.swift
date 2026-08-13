@@ -6,6 +6,7 @@ struct CityRowView: View {
     let baseDate: Date
     let baseTimeZone: TimeZone
     let city: City
+    var holiday: String? = nil
     
     @EnvironmentObject private var storeManager: StoreManager
 
@@ -25,7 +26,7 @@ struct CityRowView: View {
         let contactStatus = TimeFormatterService.shared.getContactStatus(date: now, timeZone: tz)
         let statusColor = color(for: contactStatus.color)
         let flag = city.emoji ?? CountryService.shared.flag(for: city.timeZoneId)
-        let holiday = storeManager.isPro ? HolidayService.shared.getHoliday(for: city.timeZoneId, on: now) : nil
+        let displayHoliday = storeManager.isPro ? holiday : nil
 
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 6) {
@@ -53,7 +54,7 @@ struct CityRowView: View {
                     .foregroundStyle(statusColor)
                     .padding(.top, 2)
                     
-                if let holiday {
+                if let holiday = displayHoliday {
                     HStack(spacing: 4) {
                         Image(systemName: "calendar.badge.exclamationmark")
                         Text(holiday)

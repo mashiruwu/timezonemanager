@@ -8,7 +8,9 @@ class TimezoneViewModel: ObservableObject {
     @Published var tick: Date = Date()
     @Published var timeOffset: TimeInterval = 0
     @Published var selectedGroupId: UUID? = nil
+    @Published var cachedHolidays: [String: [Holiday]] = [:]
 
+    let holidayProvider: HolidayProviding = LocalHolidayProvider()
     private var timerCancellable: AnyCancellable?
     private var settingsCancellable: AnyCancellable?
     private let citiesKey = "cities_v1"
@@ -37,6 +39,10 @@ class TimezoneViewModel: ObservableObject {
         loadCities()
         startTimer()
         observeTimeSettings()
+        
+        Task {
+            await fetchHolidays(for: Calendar.current.component(.year, from: Date()))
+        }
     }
 
     private func loadGroups() {
@@ -94,11 +100,34 @@ class TimezoneViewModel: ObservableObject {
             saveCities()
             saveGroups()
         }
+        
+        Task {
+            await fetchHolidays(for: Calendar.current.component(.year, from: Date()))
+        }
     }
 
     func saveCities() {
         if let data = try? JSONEncoder().encode(cities) {
             UserDefaults.standard.set(data, forKey: citiesKey)
+        }
+    }
+
+    // MARK: - Holiday Management
+    func fetchHolidays(for year: Int) async {
+        var newCache: [String: [Holiday]] = [:]
+        for city in cities {
+            if newCache[city.timeZoneId] == nil {
+                do {
+                    let holidays = try await holidayProvider.holidays(for: city.timeZoneId, year: year)
+                    newCache[city.timeZoneId] = holidays
+                } catch {
+                    print("Failed to fetch holidays for \(city.timeZoneId): \(error)")
+                }
+            }
+        }
+        
+        await MainActor.run {
+            self.cachedHolidays = newCache
         }
     }
 
@@ -171,6 +200,7 @@ class TimezoneViewModel: ObservableObject {
     func addCity(_ city: City) {
         cities.append(city)
         saveCities()
+        Task { await fetchHolidays(for: Calendar.current.component(.year, from: Date())) }
     }
 
     func removeCities(at offsets: IndexSet) {
