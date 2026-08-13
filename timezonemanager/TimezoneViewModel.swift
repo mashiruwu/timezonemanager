@@ -4,12 +4,15 @@ import Combine
 @MainActor
 class TimezoneViewModel: ObservableObject {
     @Published var cities: [City] = []
+    @Published var groups: [CityGroup] = []
     @Published var tick: Date = Date()
     @Published var timeOffset: TimeInterval = 0
+    @Published var selectedGroupId: UUID? = nil
 
     private var timerCancellable: AnyCancellable?
     private var settingsCancellable: AnyCancellable?
     private let citiesKey = "cities_v1"
+    private let groupsKey = "groups_v1"
 
     var displayNow: Date { tick.addingTimeInterval(timeOffset) }
     var isPreviewingTime: Bool { abs(timeOffset) > 1 }
@@ -30,13 +33,32 @@ class TimezoneViewModel: ObservableObject {
     }
 
     init() {
+        loadGroups()
         loadCities()
         startTimer()
         observeTimeSettings()
     }
 
+    private func loadGroups() {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: groupsKey),
+           let decoded = try? JSONDecoder().decode([CityGroup].self, from: data) {
+            groups = decoded
+        } else {
+            groups = []
+        }
+    }
+
+    func saveGroups() {
+        if let data = try? JSONEncoder().encode(groups) {
+            UserDefaults.standard.set(data, forKey: groupsKey)
+        }
+    }
+
     private func loadCities() {
         let defaults = UserDefaults.standard
+        var didMigrate = false
+        
         if let data = defaults.data(forKey: citiesKey),
            let decoded = try? JSONDecoder().decode([City].self, from: data) {
             cities = decoded
@@ -46,6 +68,31 @@ class TimezoneViewModel: ObservableObject {
                 City(name: "Tokyo", country: "Japan", timeZoneId: "Asia/Tokyo", subtitle: nil),
                 City(name: "Curitiba", country: "Brazil", timeZoneId: "America/Sao_Paulo", subtitle: nil)
             ]
+            didMigrate = true
+        }
+        
+        // Migrate legacy `groupName` to `CityGroup`
+        for index in cities.indices {
+            if let oldGroupName = cities[index].groupName, !oldGroupName.isEmpty {
+                // Find or create group
+                if let groupIndex = groups.firstIndex(where: { $0.name == oldGroupName }) {
+                    if !groups[groupIndex].cityIDs.contains(cities[index].id) {
+                        groups[groupIndex].cityIDs.append(cities[index].id)
+                    }
+                } else {
+                    let newGroup = CityGroup(name: oldGroupName, cityIDs: [cities[index].id])
+                    groups.append(newGroup)
+                }
+                
+                // Clear legacy groupName
+                cities[index].groupName = nil
+                didMigrate = true
+            }
+        }
+        
+        if didMigrate {
+            saveCities()
+            saveGroups()
         }
     }
 
@@ -75,7 +122,19 @@ class TimezoneViewModel: ObservableObject {
     }
 
     func visibleCities(matching searchText: String) -> [City] {
-        let sorted = cities.stablySortedWithPinnedFirst()
+        var sorted = cities.stablySortedWithPinnedFirst()
+        
+        if let groupId = selectedGroupId {
+            // "Pinned" special group UUID could be handled, but let's assume UUID() for real groups.
+            // Actually, if we want a "Pinned" chip, we can use a static UUID. 
+            // For now, let's just filter by group if it exists.
+            if let group = groups.first(where: { $0.id == groupId }) {
+                sorted = sorted.filter { group.cityIDs.contains($0.id) }
+            } else if groupId.uuidString == "00000000-0000-0000-0000-000000000000" { // Pinned pseudo-group
+                sorted = sorted.filter { $0.isPinned }
+            }
+        }
+        
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return sorted }
 
@@ -85,6 +144,29 @@ class TimezoneViewModel: ObservableObject {
             (city.personName?.lowercased().contains(query) ?? false)
         }
     }
+
+    // MARK: - Group Management
+    func addGroup(_ group: CityGroup) {
+        groups.append(group)
+        saveGroups()
+    }
+
+    func updateGroup(_ group: CityGroup) {
+        if let index = groups.firstIndex(where: { $0.id == group.id }) {
+            groups[index] = group
+            saveGroups()
+        }
+    }
+
+    func deleteGroup(id: UUID) {
+        groups.removeAll { $0.id == id }
+        if selectedGroupId == id {
+            selectedGroupId = nil
+        }
+        saveGroups()
+    }
+    
+    // MARK: - City Management
 
     func addCity(_ city: City) {
         cities.append(city)

@@ -63,4 +63,24 @@ final class MonetizationTests: XCTestCase {
         XCTAssertEqual(viewModel.cities.count, 6)
         XCTAssertFalse(viewModel.canAddAnotherCity(isPro: false))
     }
+
+    // MARK: - Step 5: Groups
+    @MainActor
+    func testGroupCRUDOperations() {
+        let viewModel = TimezoneViewModel()
+        viewModel.groups = []
+        
+        let newGroup = CityGroup(name: "Test Group", emoji: "🧪", cityIDs: [])
+        viewModel.addGroup(newGroup)
+        XCTAssertEqual(viewModel.groups.count, 1)
+        XCTAssertEqual(viewModel.groups.first?.name, "Test Group")
+        
+        var updatedGroup = newGroup
+        updatedGroup.name = "Updated Group"
+        viewModel.updateGroup(updatedGroup)
+        XCTAssertEqual(viewModel.groups.first?.name, "Updated Group")
+        
+        viewModel.deleteGroup(id: newGroup.id)
+        XCTAssertTrue(viewModel.groups.isEmpty)
+    }
 }

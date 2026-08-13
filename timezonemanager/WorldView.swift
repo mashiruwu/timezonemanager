@@ -8,23 +8,15 @@ struct WorldView: View {
     @State private var showPaywall: Bool = false
     @State private var searchText: String = ""
     @State private var cityToEdit: City? = nil
+    @State private var showManageGroupsSheet: Bool = false
+    @State private var showGroupsPaywall: Bool = false
 
     private var visibleCities: [City] {
         viewModel.visibleCities(matching: searchText)
     }
 
     private var canMoveRows: Bool {
-        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.hasPinnedCities && !hasGroups
-    }
-    
-    private var hasGroups: Bool {
-        storeManager.isPro && visibleCities.contains(where: { $0.groupName?.isEmpty == false })
-    }
-
-    private var groupedCities: [(String, [City])] {
-        let cities = visibleCities
-        let grouped = Dictionary(grouping: cities) { $0.groupName?.isEmpty == false ? $0.groupName! : "Other" }
-        return grouped.sorted { $0.key < $1.key }
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.hasPinnedCities && viewModel.selectedGroupId == nil
     }
 
     var body: some View {
@@ -51,6 +43,8 @@ struct WorldView: View {
                             .padding(.horizontal, 16)
                     }
 
+                    groupSelector
+
                     cityList
                         .searchable(text: $searchText, prompt: "Search cities or people")
 
@@ -69,46 +63,31 @@ struct WorldView: View {
         .sheet(isPresented: $showPaywall) {
             ProPaywallView(contextText: "You've reached the 5-city free limit.")
         }
+        .sheet(isPresented: $showGroupsPaywall) {
+            ProPaywallView(contextText: "Organize your cities with Groups.")
+        }
         .sheet(item: $cityToEdit) { city in
-            EditCitySheet(city: editBinding(for: city))
+            EditCitySheet(city: editBinding(for: city), viewModel: viewModel)
+        }
+        .sheet(isPresented: $showManageGroupsSheet) {
+            ManageGroupsSheet(viewModel: viewModel)
         }
     }
 
     private var cityList: some View {
         List {
-            if hasGroups {
-                ForEach(groupedCities, id: \.0) { group in
-                    Section(header: Text(group.0).font(.headline).foregroundStyle(.primary)) {
-                        ForEach(group.1) { city in
-                            WorldCityListRow(
-                                now: viewModel.displayNow,
-                                baseTimeZone: viewModel.baseTimeZone,
-                                city: city,
-                                onTogglePin: { viewModel.togglePin(for: city) },
-                                onEdit: { cityToEdit = city }
-                            )
-                            .moveDisabled(true)
-                        }
-                        .onDelete { offsets in
-                            let ids = offsets.map { group.1[$0].id }
-                            viewModel.removeCities(withIDs: ids)
-                        }
-                    }
-                }
-            } else {
-                ForEach(visibleCities) { city in
-                    WorldCityListRow(
-                        now: viewModel.displayNow,
-                        baseTimeZone: viewModel.baseTimeZone,
-                        city: city,
-                        onTogglePin: { viewModel.togglePin(for: city) },
-                        onEdit: { cityToEdit = city }
-                    )
-                    .moveDisabled(!canMoveRows)
-                }
-                .onDelete(perform: deleteVisibleCities)
-                .onMove(perform: moveVisibleCitiesIfAllowed)
+            ForEach(visibleCities) { city in
+                WorldCityListRow(
+                    now: viewModel.displayNow,
+                    baseTimeZone: viewModel.baseTimeZone,
+                    city: city,
+                    onTogglePin: { viewModel.togglePin(for: city) },
+                    onEdit: { cityToEdit = city }
+                )
+                .moveDisabled(!canMoveRows)
             }
+            .onDelete(perform: deleteVisibleCities)
+            .onMove(perform: moveVisibleCitiesIfAllowed)
 
             stateRow
 
@@ -283,6 +262,81 @@ struct WorldView: View {
             }
         }
         .accessibilityLabel("Add city")
+    }
+
+    private var groupSelector: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                GroupChip(
+                    title: "All",
+                    emoji: nil,
+                    isSelected: viewModel.selectedGroupId == nil,
+                    action: { viewModel.selectedGroupId = nil }
+                )
+
+                let pinnedUUID = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+                GroupChip(
+                    title: "Pinned",
+                    emoji: "📌",
+                    isSelected: viewModel.selectedGroupId == pinnedUUID,
+                    action: { viewModel.selectedGroupId = pinnedUUID }
+                )
+                
+                ForEach(viewModel.groups) { group in
+                    GroupChip(
+                        title: group.name,
+                        emoji: group.emoji,
+                        isSelected: viewModel.selectedGroupId == group.id,
+                        action: { viewModel.selectedGroupId = group.id }
+                    )
+                }
+
+                Button {
+                    if storeManager.isPro {
+                        showManageGroupsSheet = true
+                    } else {
+                        showGroupsPaywall = true
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12, weight: .bold))
+                        Text("Group")
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color(.secondarySystemBackground))
+                    .foregroundColor(storeManager.isPro ? .blue : .purple)
+                    .clipShape(Capsule())
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+}
+
+private struct GroupChip: View {
+    let title: String
+    let emoji: String?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let emoji = emoji {
+                    Text(emoji)
+                }
+                Text(title)
+            }
+            .font(.system(size: 14, weight: .semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(isSelected ? Color.blue : Color(.secondarySystemBackground))
+            .foregroundColor(isSelected ? .white : .primary)
+            .clipShape(Capsule())
+        }
     }
 }
 
