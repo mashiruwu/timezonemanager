@@ -6,6 +6,7 @@ public struct EditCitySheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var storeManager: StoreManager
     @State private var showPaywall: Bool = false
+    @State private var paywallContextText: String = ""
     @State private var showSettingsAlert: Bool = false
     @EnvironmentObject private var appData: AppDataStore
 
@@ -65,6 +66,7 @@ public struct EditCitySheet: View {
                         }
                     } else {
                         Button {
+                            paywallContextText = "Personalize your cities with Pro."
                             showPaywall = true
                         } label: {
                             HStack(spacing: 12) {
@@ -115,6 +117,7 @@ public struct EditCitySheet: View {
                         }
                     } else {
                         Button {
+                            paywallContextText = "Availability notifications are a Pro feature. Unlock Pro to get notified when your contacts are available."
                             showPaywall = true
                         } label: {
                             HStack(spacing: 12) {
@@ -139,7 +142,7 @@ public struct EditCitySheet: View {
             }
             .navigationTitle("Edit Details")
             .sheet(isPresented: $showPaywall) {
-                ProPaywallView(contextText: "Personalize your cities with Pro.")
+                ProPaywallView(contextText: paywallContextText)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -97,7 +97,15 @@ struct ProPaywallView: View {
                         if let error = storeManager.purchaseError {
                             Text(error)
                                 .font(.caption)
-                                .foregroundColor(.white)
+                                .foregroundColor(.red.opacity(0.9))
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal)
+                        }
+                        
+                        if let message = storeManager.restoreMessage {
+                            Text(message)
+                                .font(.caption)
+                                .foregroundColor(.green.opacity(0.9))
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal)
                         }
@@ -130,6 +138,11 @@ struct ProPaywallView: View {
                             .foregroundColor(.white.opacity(0.8))
                             .font(.title3)
                     }
+                }
+            }
+            .onChange(of: storeManager.isPro) { isPro in
+                if isPro {
+                    dismiss()
                 }
             }
         }

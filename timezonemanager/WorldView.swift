@@ -66,10 +66,10 @@ struct WorldView: View {
             }
         }
         .sheet(isPresented: $showPaywall) {
-            ProPaywallView(contextText: "You've reached the 5-city free limit.")
+            ProPaywallView(contextText: "Free supports up to 5 cities. Unlock Pro for unlimited cities and more.")
         }
         .sheet(isPresented: $showGroupsPaywall) {
-            ProPaywallView(contextText: "Organize your cities with Groups.")
+            ProPaywallView(contextText: "Groups is a Pro feature. Unlock Pro to organize your cities.")
         }
         .sheet(item: $cityToEdit) { city in
             EditCitySheet(city: editBinding(for: city))

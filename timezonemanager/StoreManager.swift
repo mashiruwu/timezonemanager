@@ -9,6 +9,7 @@ class StoreManager: ObservableObject {
     
     @Published var isPurchasing: Bool = false
     @Published var purchaseError: String? = nil
+    @Published var restoreMessage: String? = nil
     
     private let entitlementID = "pro_lifetime"
     
@@ -62,6 +63,7 @@ class StoreManager: ObservableObject {
     func purchase(_ product: Product) async {
         isPurchasing = true
         purchaseError = nil
+        restoreMessage = nil
         defer { isPurchasing = false }
         
         do {
@@ -76,10 +78,10 @@ class StoreManager: ObservableObject {
             case .pending:
                 purchaseError = "Purchase is pending approval."
             @unknown default:
-                purchaseError = "An unknown error occurred."
+                purchaseError = "An unknown error occurred during purchase."
             }
         } catch {
-            purchaseError = error.localizedDescription
+            purchaseError = "The purchase could not be completed at this time."
         }
     }
     
@@ -104,8 +106,23 @@ class StoreManager: ObservableObject {
     }
     
     func restorePurchases() async {
-        try? await AppStore.sync()
-        await updatePurchasedStatus()
+        isPurchasing = true
+        purchaseError = nil
+        restoreMessage = nil
+        defer { isPurchasing = false }
+        
+        do {
+            try await AppStore.sync()
+            let wasPro = isPro
+            await updatePurchasedStatus()
+            if isPro {
+                restoreMessage = "Purchases restored successfully!"
+            } else {
+                purchaseError = "No previous Pro purchase found for this Apple ID."
+            }
+        } catch {
+            purchaseError = "Could not connect to the App Store to restore purchases."
+        }
     }
 }
 
