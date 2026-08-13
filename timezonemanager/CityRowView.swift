@@ -23,7 +23,7 @@ struct CityRowView: View {
             baseTimeZone: baseTimeZone,
             targetTimeZone: tz
         )
-        let contactStatus = TimeFormatterService.shared.getContactStatus(date: now, timeZone: tz)
+        let contactStatus = TimeFormatterService.shared.getContactStatus(date: now, timeZone: tz, isPro: storeManager.isPro)
         let statusColor = color(for: contactStatus.color)
         let flag = city.emoji ?? CountryService.shared.flag(for: city.timeZoneId)
         let displayHoliday = storeManager.isPro ? holiday : nil

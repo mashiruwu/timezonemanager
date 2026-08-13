@@ -172,50 +172,13 @@ struct BestTimeSheet: View {
         var inNames: [String] = []
         var outNames: [String] = []
         for participant in participants {
-            if isWithinWorkHours(date: date, durationMinutes: duration, timeZone: participant.tz) {
+            if DefaultAvailabilityProvider.shared.isWorkingHours(for: date, durationMinutes: duration, in: participant.tz) {
                 inNames.append(participant.name)
             } else {
                 outNames.append(participant.name)
             }
         }
         return (inNames.count, inNames, outNames)
-    }
-
-    private func isWithinWorkHours(date: Date, durationMinutes: Int, timeZone: TimeZone) -> Bool {
-        if workStartHour == workEndHour { return true }
-
-        var cal = preferredCalendar(timeZone: timeZone)
-        let localStart = date
-        let localEnd = date.addingTimeInterval(TimeInterval(durationMinutes * 60))
-
-        let startComponents = cal.dateComponents([.year, .month, .day, .hour, .minute], from: localStart)
-        let endComponents = cal.dateComponents([.year, .month, .day, .hour, .minute], from: localEnd)
-        guard let startHour = startComponents.hour,
-              let startMinute = startComponents.minute,
-              let endHour = endComponents.hour,
-              let endMinute = endComponents.minute,
-              let startDay = cal.date(from: DateComponents(year: startComponents.year, month: startComponents.month, day: startComponents.day)),
-              let endDay = cal.date(from: DateComponents(year: endComponents.year, month: endComponents.month, day: endComponents.day)) else {
-            return false
-        }
-
-        let startMin = startHour * 60 + startMinute
-        let endMin = endHour * 60 + endMinute
-        let workStart = workStartHour * 60
-        let workEnd = workEndHour * 60
-
-        if workStart < workEnd {
-            return startDay == endDay && startMin >= workStart && endMin <= workEnd && endMin > startMin
-        } else {
-            return isWithinOvernightWorkHours(startMin: startMin, endMin: endMin, startDay: startDay, endDay: endDay, workStart: workStart, workEnd: workEnd)
-        }
-    }
-
-    private func isWithinOvernightWorkHours(startMin: Int, endMin: Int, startDay: Date, endDay: Date, workStart: Int, workEnd: Int) -> Bool {
-        if startDay == endDay {
-            return startMin >= workStart || endMin <= workEnd
-        }
-        return startMin >= workStart && endMin <= workEnd
     }
 
     private func pickBestSuggestions(from suggestions: [TimeSuggestion]) -> [TimeSuggestion] {

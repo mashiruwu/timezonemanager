@@ -99,7 +99,40 @@ class TimeFormatterService {
         }
     }
 
-    func getContactStatus(date: Date, timeZone: TimeZone) -> (text: String, color: String) {
+    func getContactStatus(date: Date, timeZone: TimeZone, isPro: Bool = false) -> (text: String, color: String) {
+        if isPro {
+            let status = DefaultAvailabilityProvider.shared.status(for: date, in: timeZone)
+            switch status {
+            case .available(let until):
+                let hoursLeft = until.timeIntervalSince(date) / 3600
+                if hoursLeft > 23 {
+                    return ("Available all day", "green")
+                } else if hoursLeft > 1 {
+                    return ("Available for another \(Int(hoursLeft))h", "green")
+                } else {
+                    let minsLeft = Int(until.timeIntervalSince(date) / 60)
+                    return ("Available for \(minsLeft) min", "green")
+                }
+            case .startsSoon(let at):
+                let hoursLeft = at.timeIntervalSince(date) / 3600
+                if hoursLeft >= 1 {
+                    let h = Int(hoursLeft)
+                    let m = Int((hoursLeft - Double(h)) * 60)
+                    if m > 0 {
+                        return ("Starts work in \(h)h \(m)m", "orange")
+                    } else {
+                        return ("Starts work in \(h)h", "orange")
+                    }
+                } else {
+                    let minsLeft = Int(at.timeIntervalSince(date) / 60)
+                    return ("Starts work in \(minsLeft) min", "orange")
+                }
+            case .outsideWorkingHours:
+                return ("Outside working hours", "blue")
+            case .likelySleeping:
+                return ("Likely sleeping", "red")
+            }
+        }
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         let hour = cal.component(.hour, from: date)

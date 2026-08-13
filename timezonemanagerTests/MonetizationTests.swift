@@ -41,6 +41,43 @@ final class MonetizationTests: XCTestCase {
         XCTAssertFalse(tokyoHolidays.contains(where: { $0.name == "Independence Day" }))
     }
 
+    // MARK: - Step 7: Smart Availability
+    func testAvailabilityService() {
+        // Set standard work hours to 09:00 - 18:00
+        UserDefaults.standard.set(9, forKey: "workStartHour")
+        UserDefaults.standard.set(18, forKey: "workEndHour")
+        
+        let provider = DefaultAvailabilityProvider.shared
+        let tz = TimeZone(identifier: "UTC")!
+        
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        
+        let dateWorking = cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 10, minute: 0))! // 10:00 AM
+        let statusWorking = provider.status(for: dateWorking, in: tz)
+        if case .available(let until) = statusWorking {
+            let untilHour = cal.component(.hour, from: until)
+            XCTAssertEqual(untilHour, 18)
+        } else {
+            XCTFail("Should be available")
+        }
+        
+        let dateStartsSoon = cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 7, minute: 30))! // 07:30 AM
+        let statusStartsSoon = provider.status(for: dateStartsSoon, in: tz)
+        if case .startsSoon(let at) = statusStartsSoon {
+            let atHour = cal.component(.hour, from: at)
+            XCTAssertEqual(atHour, 9)
+        } else {
+            XCTFail("Should be starting soon")
+        }
+        
+        let dateSleeping = cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 23, minute: 30))! // 23:30
+        XCTAssertEqual(provider.status(for: dateSleeping, in: tz), .likelySleeping)
+        
+        let dateOutside = cal.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 20, minute: 0))! // 20:00
+        XCTAssertEqual(provider.status(for: dateOutside, in: tz), .outsideWorkingHours)
+    }
+
     // MARK: - Step 4: City Limit
     @MainActor
     func testCityLimitEnforcement() {
