@@ -72,10 +72,10 @@ struct WorldView: View {
             ProPaywallView(contextText: "Organize your cities with Groups.")
         }
         .sheet(item: $cityToEdit) { city in
-            EditCitySheet(city: editBinding(for: city), viewModel: viewModel)
+            EditCitySheet(city: editBinding(for: city))
         }
         .sheet(isPresented: $showManageGroupsSheet) {
-            ManageGroupsSheet(viewModel: viewModel)
+            ManageGroupsSheet()
         }
     }
 
