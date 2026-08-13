@@ -34,20 +34,34 @@ struct ProPaywallView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 } else if let product = storeManager.products.first {
-                    Button {
-                        Task {
-                            try? await storeManager.purchase(product)
-                        }
-                    } label: {
-                        Text("Upgrade for \(product.displayPrice)")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
+                    if storeManager.isPurchasing {
+                        ProgressView()
+                            .progressViewStyle(.circular)
                             .padding()
-                            .background(Color.purple)
-                            .foregroundColor(.white)
-                            .cornerRadius(12)
+                    } else {
+                        Button {
+                            Task {
+                                await storeManager.purchase(product)
+                            }
+                        } label: {
+                            Text("Upgrade for \(product.displayPrice)")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Color.purple)
+                                .foregroundColor(.white)
+                                .cornerRadius(12)
+                        }
+                        .padding(.horizontal)
                     }
-                    .padding(.horizontal)
+                    
+                    if let error = storeManager.purchaseError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundColor(.red)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal)
+                    }
                     
                     Button("Restore Purchases") {
                         Task {

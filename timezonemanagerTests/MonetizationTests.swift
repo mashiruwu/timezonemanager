@@ -25,16 +25,15 @@ final class MonetizationTests: XCTestCase {
     // MARK: - Step 5: Local Holidays
     func testHolidayService() {
         let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         formatter.timeZone = TimeZone(identifier: "UTC")
         
-        // Test New Year
-        let newYearDate = formatter.date(from: "2026-01-01")!
+        // Use noon UTC to avoid date shifting in local timezones like New York (UTC-4/5)
+        let newYearDate = formatter.date(from: "2026-01-01 12:00:00")!
         let holiday1 = HolidayService.shared.getHoliday(for: "Europe/London", on: newYearDate)
         XCTAssertEqual(holiday1, "New Year's Day")
         
-        // Test Halloween
-        let halloweenDate = formatter.date(from: "2026-10-31")!
+        let halloweenDate = formatter.date(from: "2026-10-31 12:00:00")!
         let holiday2 = HolidayService.shared.getHoliday(for: "America/New_York", on: halloweenDate)
         XCTAssertEqual(holiday2, "Halloween")
         

@@ -1,10 +1,14 @@
 import Foundation
 import StoreKit
+import Combine
 
 @MainActor
 class StoreManager: ObservableObject {
-    @Published var isPro: Bool = false
+    @Published private(set) var isPro: Bool = false
     @Published var products: [Product] = []
+    
+    @Published var isPurchasing: Bool = false
+    @Published var purchaseError: String? = nil
     
     private let proProductID = "com.timezonemanager.pro"
     private var updateListenerTask: Task<Void, Never>? = nil
@@ -43,17 +47,27 @@ class StoreManager: ObservableObject {
         }
     }
     
-    func purchase(_ product: Product) async throws {
-        let result = try await product.purchase()
-        switch result {
-        case .success(let verification):
-            let transaction = try checkVerified(verification)
-            await updatePurchasedStatus()
-            await transaction.finish()
-        case .userCancelled, .pending:
-            break
-        @unknown default:
-            break
+    func purchase(_ product: Product) async {
+        isPurchasing = true
+        purchaseError = nil
+        defer { isPurchasing = false }
+        
+        do {
+            let result = try await product.purchase()
+            switch result {
+            case .success(let verification):
+                let transaction = try checkVerified(verification)
+                await updatePurchasedStatus()
+                await transaction.finish()
+            case .userCancelled:
+                purchaseError = "Purchase was cancelled."
+            case .pending:
+                purchaseError = "Purchase is pending approval."
+            @unknown default:
+                purchaseError = "An unknown error occurred."
+            }
+        } catch {
+            purchaseError = error.localizedDescription
         }
     }
     
@@ -68,7 +82,7 @@ class StoreManager: ObservableObject {
         isPro = false
     }
     
-    private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
+    nonisolated private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
         switch result {
         case .unverified:
             throw StoreError.failedVerification
