@@ -14,10 +14,7 @@ class TimezoneViewModel: ObservableObject {
     var baseTimeZone: TimeZone { .current }
 
     var baseCityName: String {
-        if let city = TimeZone.current.localizedName(for: .generic, locale: .current) {
-            return city
-        }
-        return TimeZone.current.identifier
+        CountryService.shared.location(for: TimeZone.current.identifier).city
     }
 
     init() {

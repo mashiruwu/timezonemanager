@@ -2,14 +2,21 @@ import Foundation
 import SwiftUI
 import Combine
 
+struct MeetingParticipant: Identifiable {
+    let id: String
+    let name: String
+    let tz: TimeZone
+    let city: City?
+}
+
 struct TimeSuggestion: Identifiable, Equatable {
-    var id = UUID()
     let start: Date
     let durationMinutes: Int
     let score: Int
-    let inNames: [String]
-    let outNames: [String]
+    let inParticipantIDs: Set<String>
     let totalParticipants: Int
+
+    var id: String { "\(start.timeIntervalSinceReferenceDate)-\(durationMinutes)" }
     
     var matchQuality: String {
         let ratio = Double(score) / Double(totalParticipants)
@@ -23,7 +30,7 @@ struct SuggestionRow: View {
     let suggestion: TimeSuggestion
     let baseTimeZone: TimeZone
     let baseCityName: String
-    let participants: [(name: String, tz: TimeZone, city: City?)]
+    let participants: [MeetingParticipant]
     let cachedHolidays: [String: [Holiday]]
     let isPro: Bool
 
@@ -46,8 +53,8 @@ struct SuggestionRow: View {
             // Compact participant times row
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(participants, id: \.tz.identifier) { p in
-                        let inWork = suggestion.inNames.contains(p.name)
+                    ForEach(participants) { p in
+                        let inWork = suggestion.inParticipantIDs.contains(p.id)
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(inWork ? Color.green : Color.orange)

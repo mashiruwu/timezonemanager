@@ -16,6 +16,8 @@ public struct AddCitySheet: View {
     @State private var isResolvingPlace: Bool = false
     @State private var resolutionError: String? = nil
     @State private var showPaywall: Bool = false
+    @State private var personName: String = ""
+    @State private var customEmoji: String = ""
 
     public var body: some View {
         NavigationStack {
@@ -132,30 +134,32 @@ public struct AddCitySheet: View {
             }
 
             Section(header: Text("Personalize")) {
-                Button {
-                    if !storeManager.hasAccess(to: .personalizeCity) {
+                if storeManager.hasAccess(to: .personalizeCity) {
+                    TextField("Person name (optional)", text: $personName)
+                        .textContentType(.name)
+                    TextField("Emoji (optional)", text: $customEmoji)
+                } else {
+                    Button {
                         showPaywall = true
-                    }
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "lock.fill")
-                            .foregroundStyle(.secondary)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Person name and emoji")
-                                .foregroundStyle(.primary)
-                            if !storeManager.hasAccess(to: .personalizeCity) {
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "lock.fill")
+                                .foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Person name and emoji")
+                                    .foregroundStyle(.primary)
                                 Text("Pro Feature")
                                     .font(.caption)
                                     .foregroundStyle(.purple)
                             }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
                         }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
                     }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
         .navigationTitle("Details")
@@ -168,12 +172,14 @@ public struct AddCitySheet: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Add") {
+                    let trimmedName = personName.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let trimmedEmoji = customEmoji.trimmingCharacters(in: .whitespacesAndNewlines)
                     let city = City(
                         name: place.city,
                         country: place.country,
                         timeZoneId: place.timeZoneId,
-                        personName: nil,
-                        emoji: displayFlag(for: place)
+                        personName: trimmedName.isEmpty ? nil : trimmedName,
+                        emoji: trimmedEmoji.isEmpty ? displayFlag(for: place) : trimmedEmoji
                     )
                     onSelect(city)
                     dismiss()

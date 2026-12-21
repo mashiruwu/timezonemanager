@@ -7,7 +7,7 @@ struct AdBannerView: View {
     @State private var adFailedToLoad: Bool = false
     
     var body: some View {
-        if adFailedToLoad {
+        if !AdMobConfig.isConfigured || adFailedToLoad {
             EmptyView()
         } else {
             GeometryReader { geometry in

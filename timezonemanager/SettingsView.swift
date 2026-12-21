@@ -60,7 +60,7 @@ struct SettingsView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text("1.1")
+                        Text(appVersion)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -117,5 +117,9 @@ struct SettingsView: View {
             let ampm = hour >= 12 ? "PM" : "AM"
             return "\(h):00 \(ampm)"
         }
+    }
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 }

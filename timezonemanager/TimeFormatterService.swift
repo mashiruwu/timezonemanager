@@ -2,6 +2,7 @@ import Foundation
 
 class TimeFormatterService {
     static let shared = TimeFormatterService()
+    private var formatterCache: [String: DateFormatter] = [:]
 
     private var is24HourFormat: Bool {
         UserDefaults.standard.bool(forKey: "is24HourFormat")
@@ -22,25 +23,22 @@ class TimeFormatterService {
     }
 
     func timeString(from date: Date, in timeZone: TimeZone) -> String {
-        let formatter = makeFormatter(timeZone: timeZone)
+        let format: String
         if showSeconds {
-            formatter.dateFormat = is24HourFormat ? "HH:mm:ss" : "h:mm:ss a"
+            format = is24HourFormat ? "HH:mm:ss" : "h:mm:ss a"
         } else {
-            formatter.dateFormat = is24HourFormat ? "HH:mm" : "h:mm a"
+            format = is24HourFormat ? "HH:mm" : "h:mm a"
         }
-        return formatter.string(from: date)
+        return string(from: date, in: timeZone, format: format)
     }
 
     func dateString(from date: Date, in timeZone: TimeZone) -> String {
-        let formatter = makeFormatter(timeZone: timeZone)
-        formatter.dateFormat = "EEE, dd MMM yyyy"
-        return formatter.string(from: date)
+        string(from: date, in: timeZone, format: "EEE, dd MMM yyyy")
     }
 
     func suggestionTitleString(from date: Date, in timeZone: TimeZone) -> String {
-        let formatter = makeFormatter(timeZone: timeZone)
-        formatter.dateFormat = is24HourFormat ? "EEE, dd MMM HH:mm" : "EEE, dd MMM h:mm a"
-        return formatter.string(from: date)
+        let format = is24HourFormat ? "EEE, dd MMM HH:mm" : "EEE, dd MMM h:mm a"
+        return string(from: date, in: timeZone, format: format)
     }
 
     func gmtOffsetString(timeZone: TimeZone, at date: Date) -> String {
@@ -157,11 +155,18 @@ class TimeFormatterService {
         }
     }
 
-    private func makeFormatter(timeZone: TimeZone) -> DateFormatter {
+    private func string(from date: Date, in timeZone: TimeZone, format: String) -> String {
+        let key = "\(timeZone.identifier)|\(format)"
+        if let formatter = formatterCache[key] {
+            return formatter.string(from: date)
+        }
+
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
-        return formatter
+        formatter.dateFormat = format
+        formatterCache[key] = formatter
+        return formatter.string(from: date)
     }
 
     private func isInRange(_ hour: Int, from: Int, to: Int) -> Bool {

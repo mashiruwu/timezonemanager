@@ -87,7 +87,7 @@ final class MonetizationTests: XCTestCase {
     // MARK: - Step 4: City Limit
     @MainActor
     func testCityLimitEnforcement() async {
-        let appData = AppDataStore()
+        let appData = AppDataStore(defaults: makeIsolatedDefaults())
         let storeManager = await StoreManager()
         appData.cities = []
         
@@ -119,7 +119,7 @@ final class MonetizationTests: XCTestCase {
     // MARK: - Step 5: Groups
     @MainActor
     func testGroupCRUDOperations() {
-        let appData = AppDataStore()
+        let appData = AppDataStore(defaults: makeIsolatedDefaults())
         appData.groups = []
         appData.cities = []
         
@@ -143,5 +143,9 @@ final class MonetizationTests: XCTestCase {
         
         appData.deleteGroup(id: newGroup.id)
         XCTAssertTrue(appData.groups.isEmpty)
+    }
+
+    private func makeIsolatedDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "MonetizationTests.\(UUID().uuidString)")!
     }
 }

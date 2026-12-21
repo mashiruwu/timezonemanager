@@ -60,9 +60,6 @@ struct WorldView: View {
         .sheet(isPresented: $showAddSheet) {
             AddCitySheet { newCity in
                 appData.addCity(newCity)
-                Task {
-                    await holidayManager.fetchHolidays(for: Calendar.current.component(.year, from: Date()), cities: appData.cities)
-                }
             }
         }
         .sheet(isPresented: $showPaywall) {
@@ -72,7 +69,9 @@ struct WorldView: View {
             ProPaywallView(contextText: "Groups is a Pro feature. Unlock Pro to organize your cities.")
         }
         .sheet(item: $cityToEdit) { city in
-            EditCitySheet(city: editBinding(for: city))
+            EditCitySheet(city: city) { updatedCity in
+                appData.updateCity(updatedCity)
+            }
         }
         .sheet(isPresented: $showManageGroupsSheet) {
             ManageGroupsSheet()
@@ -82,9 +81,7 @@ struct WorldView: View {
     private var cityList: some View {
         List {
             ForEach(visibleCities) { city in
-                let holiday = holidayManager.cachedHolidays[city.timeZoneId]?.first(where: {
-                    Calendar.current.isDate($0.date, inSameDayAs: viewModel.displayNow)
-                })?.name
+                let holiday = holidayManager.holidayName(on: viewModel.displayNow, in: city.timeZoneId)
                 
                 WorldCityListRow(
                     now: viewModel.displayNow,
@@ -126,18 +123,6 @@ struct WorldView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
         }
-    }
-
-    private func editBinding(for city: City) -> Binding<City> {
-        Binding(
-            get: {
-                appData.cities.first(where: { $0.id == city.id }) ?? city
-            },
-            set: { updatedCity in
-                cityToEdit = updatedCity
-                appData.updateCity(updatedCity)
-            }
-        )
     }
 
     private func deleteVisibleCities(at offsets: IndexSet) {

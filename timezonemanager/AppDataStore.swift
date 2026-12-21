@@ -9,12 +9,14 @@ class AppDataStore: ObservableObject {
 
     private let citiesKey = "cities_v1"
     private let groupsKey = "groups_v1"
+    private let defaults: UserDefaults
 
     var freeCityLimit: Int { 5 }
     
     var hasPinnedCities: Bool { cities.contains(where: \.isPinned) }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         loadGroups()
         loadCities()
     }
@@ -24,7 +26,6 @@ class AppDataStore: ObservableObject {
     }
 
     private func loadGroups() {
-        let defaults = UserDefaults.standard
         if let data = defaults.data(forKey: groupsKey),
            let decoded = try? JSONDecoder().decode([CityGroup].self, from: data) {
             groups = decoded
@@ -35,24 +36,18 @@ class AppDataStore: ObservableObject {
 
     func saveGroups() {
         if let data = try? JSONEncoder().encode(groups) {
-            UserDefaults.standard.set(data, forKey: groupsKey)
+            defaults.set(data, forKey: groupsKey)
         }
     }
 
     private func loadCities() {
-        let defaults = UserDefaults.standard
         var didMigrate = false
         
         if let data = defaults.data(forKey: citiesKey),
            let decoded = try? JSONDecoder().decode([City].self, from: data) {
             cities = decoded
         } else {
-            cities = [
-                City(name: "Bamenda", country: "Cameroon", timeZoneId: "Africa/Douala", subtitle: "National Day"),
-                City(name: "Tokyo", country: "Japan", timeZoneId: "Asia/Tokyo", subtitle: nil),
-                City(name: "Curitiba", country: "Brazil", timeZoneId: "America/Sao_Paulo", subtitle: nil)
-            ]
-            didMigrate = true
+            cities = []
         }
         
         // Migrate legacy `groupName` to `CityGroup`
@@ -82,7 +77,7 @@ class AppDataStore: ObservableObject {
 
     func saveCities() {
         if let data = try? JSONEncoder().encode(cities) {
-            UserDefaults.standard.set(data, forKey: citiesKey)
+            defaults.set(data, forKey: citiesKey)
         }
     }
 
@@ -136,11 +131,8 @@ class AppDataStore: ObservableObject {
     }
 
     func removeCities(at offsets: IndexSet) {
-        for index in offsets {
-            NotificationService.shared.cancelNotification(for: cities[index].id)
-        }
-        cities.remove(atOffsets: offsets)
-        saveCities()
+        let ids = offsets.compactMap { cities.indices.contains($0) ? cities[$0].id : nil }
+        removeCities(withIDs: ids)
     }
 
     func removeCities(withIDs ids: [City.ID]) {
@@ -150,6 +142,7 @@ class AppDataStore: ObservableObject {
         }
         let idsToRemove = Set(ids)
         cities.removeAll { idsToRemove.contains($0.id) }
+        removeCityReferencesFromGroups(idsToRemove)
         saveCities()
     }
 
@@ -164,8 +157,8 @@ class AppDataStore: ObservableObject {
             saveCities()
             
             if city.notifyWhenAvailable {
-                let hour = UserDefaults.standard.integer(forKey: "workStartHour")
-                let workStartHour = hour == 0 && UserDefaults.standard.object(forKey: "workStartHour") == nil ? 9 : hour
+                let hour = defaults.integer(forKey: "workStartHour")
+                let workStartHour = hour == 0 && defaults.object(forKey: "workStartHour") == nil ? 9 : hour
                 Task {
                     try? await NotificationService.shared.scheduleAvailabilityNotification(for: city, workStartHour: workStartHour)
                 }
@@ -183,6 +176,7 @@ class AppDataStore: ObservableObject {
     }
 
     func loadSampleCities() {
+        guard cities.isEmpty else { return }
         cities = [
             City(id: UUID(), name: "São Paulo", country: "Brazil", timeZoneId: "America/Sao_Paulo", personName: "Ana", emoji: "🇧🇷"),
             City(id: UUID(), name: "New York", country: "United States", timeZoneId: "America/New_York", personName: "Alex", emoji: "🇺🇸"),
@@ -190,6 +184,18 @@ class AppDataStore: ObservableObject {
             City(id: UUID(), name: "Tokyo", country: "Japan", timeZoneId: "Asia/Tokyo", personName: "Yuki", emoji: "🇯🇵")
         ]
         saveCities()
+    }
+
+    private func removeCityReferencesFromGroups(_ cityIDs: Set<City.ID>) {
+        var changed = false
+        for index in groups.indices {
+            let originalCount = groups[index].cityIDs.count
+            groups[index].cityIDs.removeAll { cityIDs.contains($0) }
+            changed = changed || groups[index].cityIDs.count != originalCount
+        }
+        if changed {
+            saveGroups()
+        }
     }
 }
 

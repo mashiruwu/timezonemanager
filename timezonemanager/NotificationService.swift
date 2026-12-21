@@ -14,13 +14,15 @@ class NotificationService {
     func requestAuthorization() async throws -> Bool {
         let status = await checkPermissionStatus()
         if status == .denied { return false }
-        if status == .authorized { return true }
+        if status == .authorized || status == .provisional { return true }
         
         return try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
     }
     
     func cancelNotification(for cityId: UUID) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["availability_\(cityId.uuidString)"])
+        let baseIdentifier = "availability_\(cityId.uuidString)"
+        let identifiers = [baseIdentifier] + (2...6).map { "\(baseIdentifier)_weekday_\($0)" }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
     }
     
     func scheduleAvailabilityNotification(for city: City, workStartHour: Int) async throws {
@@ -37,33 +39,37 @@ class NotificationService {
         content.title = "\(name) is available now"
         
         let formattedHour = workStartHour == 0 ? "12:00 AM" : (workStartHour == 12 ? "12:00 PM" : (workStartHour > 12 ? "\(workStartHour - 12):00 PM" : "\(workStartHour):00 AM"))
-        content.body = "It's \(formattedHour) in \(city.name). Your working hours now overlap."
+        content.body = "It's \(formattedHour) in \(city.name), so their workday is starting."
         content.sound = .default
         
         guard let tz = TimeZone(identifier: city.timeZoneId) else { return }
         
         // Use standard DateComponents on a Calendar for the trigger.
         // `UNCalendarNotificationTrigger` will automatically adjust for DST.
-        var components = DateComponents()
-        components.timeZone = tz
-        components.hour = workStartHour
-        components.minute = 0
-        
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        
-        let request = UNNotificationRequest(
-            identifier: "availability_\(city.id.uuidString)",
-            content: content,
-            trigger: trigger
-        )
-        
-        try await UNUserNotificationCenter.current().add(request)
+        for weekday in 2...6 {
+            var components = DateComponents()
+            components.timeZone = tz
+            components.weekday = weekday
+            components.hour = workStartHour
+            components.minute = 0
+
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+            let request = UNNotificationRequest(
+                identifier: "availability_\(city.id.uuidString)_weekday_\(weekday)",
+                content: content,
+                trigger: trigger
+            )
+            try await UNUserNotificationCenter.current().add(request)
+        }
     }
     
     func rescheduleAllNotifications(cities: [City], workStartHour: Int) {
         Task {
             // Bulk cancel all availability notifications
-            let allIdentifiers = cities.map { "availability_\($0.id.uuidString)" }
+            let allIdentifiers = cities.flatMap { city in
+                let baseIdentifier = "availability_\(city.id.uuidString)"
+                return [baseIdentifier] + (2...6).map { "\(baseIdentifier)_weekday_\($0)" }
+            }
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: allIdentifiers)
             
             // Avoid prompting for permissions on background sync if they never enabled it

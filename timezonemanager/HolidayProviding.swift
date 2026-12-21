@@ -25,6 +25,8 @@ class LocalHolidayProvider: HolidayProviding {
         
         var results: [Holiday] = []
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = TimeZone(identifier: timeZoneId) ?? .current
         

@@ -100,9 +100,7 @@ struct PlanView: View {
                     .padding()
             } else {
                 ForEach(appData.cities) { city in
-                    let holiday = holidayManager.cachedHolidays[city.timeZoneId]?.first(where: {
-                        Calendar.current.isDate($0.date, inSameDayAs: viewModel.displayNow)
-                    })?.name
+                    let holiday = holidayManager.holidayName(on: viewModel.displayNow, in: city.timeZoneId)
                 
                     CityRowView(
                         now: viewModel.displayNow,

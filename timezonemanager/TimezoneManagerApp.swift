@@ -18,11 +18,11 @@ struct TimezoneManagerApp: App {
             ContentView()
                 .environmentObject(storeManager)
                 .onAppear {
-                    // Gather consent and initialize Ads
+                    guard AdMobConfig.isConfigured else { return }
                     AdConsentManager.shared.gatherConsent()
                 }
                 .onReceive(AdConsentManager.shared.$canRequestAds) { canRequestAds in
-                    if canRequestAds {
+                    if AdMobConfig.isConfigured && canRequestAds {
                         MobileAds.shared.start(completionHandler: nil)
                     }
                 }

@@ -97,7 +97,7 @@ struct TimezoneManagerTests {
     }
 
     @Test func testAppDataStoreCityManagement() {
-        let appData = AppDataStore()
+        let appData = AppDataStore(defaults: makeIsolatedDefaults())
         let initialCount = appData.cities.count
 
         let newCity = City(name: "TestCity", country: "TestCountry", timeZoneId: "UTC")
@@ -111,7 +111,7 @@ struct TimezoneManagerTests {
     }
 
     @Test func testVisibleCitiesPinsFirstStably() {
-        let appData = AppDataStore()
+        let appData = AppDataStore(defaults: makeIsolatedDefaults())
         let tokyo = City(name: "Tokyo", country: "Japan", timeZoneId: "Asia/Tokyo")
         let london = City(name: "London", country: "United Kingdom", timeZoneId: "Europe/London", isPinned: true)
         let newYork = City(name: "New York", country: "United States", timeZoneId: "America/New_York")
@@ -119,5 +119,9 @@ struct TimezoneManagerTests {
 
         let visible = appData.visibleCities(matching: "")
         #expect(visible.map(\.name) == ["London", "Tokyo", "New York"])
+    }
+
+    private func makeIsolatedDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "TimezoneManagerTests.\(UUID().uuidString)")!
     }
 }
