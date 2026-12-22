@@ -25,6 +25,8 @@ struct TimezoneManagerApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(storeManager)
+                // Short screens stay still; only content that doesn't fit scrolls.
+                .scrollBounceBehavior(.basedOnSize)
                 .onAppear {
                     // Pro users never see ads, so skip the consent form and the ads SDK.
                     guard AdMobConfig.isConfigured, !StoreManager.launchProHint else { return }
