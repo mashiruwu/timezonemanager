@@ -12,7 +12,7 @@ struct ProPaywallView: View {
         ("person.2.fill", "Names, emoji and groups", "See Ana, not São Paulo. Filter by Work or Family.", TZDesign.Illustration.mint),
         ("clock.badge.checkmark", "Live availability", "\"Working · 3h left\" right on each card.", TZDesign.Illustration.butter),
         ("bell.fill", "Start-of-work alerts", "A heads-up when someone starts their day.", TZDesign.Illustration.peach),
-        ("party.popper.fill", "Local holidays", "Know before you book a call on a day off.", TZDesign.Illustration.lavender),
+        ("party.popper.fill", "Holiday hints", "Flags big dates like Christmas and New Year.", TZDesign.Illustration.lavender),
         ("nosign", "No ads", "A cleaner screen, forever.", TZDesign.Illustration.mint)
     ]
 

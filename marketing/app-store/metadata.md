@@ -38,7 +38,7 @@ PRO, ONE PURCHASE
 • Names, emoji and groups like Work or Family
 • Live availability: "Working · 3h left"
 • Start-of-work alerts
-• Holiday hints on meeting suggestions
+• Hints for big dates like Christmas and New Year
 • No ads
 One purchase, yours forever. No subscription.
 ```
@@ -79,7 +79,7 @@ PRO, UMA COMPRA SÓ
 • Nomes, emoji e grupos como Trabalho ou Família
 • Disponibilidade ao vivo: "Trabalhando · faltam 3h"
 • Aviso de início do expediente
-• Feriados nas sugestões de reunião
+• Aviso de datas grandes como Natal e Ano-Novo
 • Sem anúncios
 Uma compra, seu para sempre. Sem assinatura.
 ```
@@ -120,7 +120,7 @@ PRO, UN SOLO PAGO
 • Nombres, emoji y grupos como Trabajo o Familia
 • Disponibilidad en vivo: "Trabajando · quedan 3 h"
 • Aviso de inicio de jornada
-• Festivos en las sugerencias de reunión
+• Aviso de fechas importantes como Navidad y Año Nuevo
 • Sin anuncios
 Un solo pago, tuyo para siempre. Sin suscripción.
 ```

@@ -929,6 +929,22 @@
         }
       }
     },
+    "Flags big dates like Christmas and New Year.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca fechas importantes como Navidad y Año Nuevo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca datas grandes como Natal e Ano-Novo."
+          }
+        }
+      }
+    },
     "Free keeps up to 5.": {
       "localizations": {
         "es": {
@@ -1137,6 +1153,22 @@
         }
       }
     },
+    "Holiday hints": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aviso de festivos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aviso de feriados"
+          }
+        }
+      }
+    },
     "Include weekends": {
       "localizations": {
         "es": {
@@ -1181,22 +1213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "São %1$@ em %2$@, o expediente está começando."
-          }
-        }
-      }
-    },
-    "Know before you book a call on a day off.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entérate antes de agendar una llamada en un festivo."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saiba antes de marcar uma call num feriado."
           }
         }
       }
@@ -1261,22 +1277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carregando preço…"
-          }
-        }
-      }
-    },
-    "Local holidays": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Festivos locales"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feriados locais"
           }
         }
       }
