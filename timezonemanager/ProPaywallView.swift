@@ -148,6 +148,13 @@ struct ProPaywallView: View {
                         Task { await storeManager.requestProducts() }
                     }
                     .buttonStyle(TZPrimaryButtonStyle())
+                    #if DEBUG
+                    Button { storeManager.setTestUnlock(true) } label: {
+                        Text(verbatim: "Desbloquear para teste (só em debug)")
+                    }
+                    .font(TZDesign.Typography.subheadlineBold)
+                    .frame(minHeight: TZDesign.Spacing.minTap)
+                    #endif
                 }
 
                 if let error = storeManager.purchaseError {

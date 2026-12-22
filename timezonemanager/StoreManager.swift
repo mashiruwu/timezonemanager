@@ -102,7 +102,19 @@ class StoreManager: ObservableObject {
         }
     }
     
+    #if DEBUG
+    /// Debug builds only: lets the owner test Pro on a device before the product exists in App Store Connect.
+    static let testUnlockKey = "debugTestUnlock"
+    func setTestUnlock(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: Self.testUnlockKey)
+        Task { await updatePurchasedStatus() }
+    }
+    #endif
+
     func updatePurchasedStatus() async {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: Self.testUnlockKey) { setPro(true); return }
+        #endif
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result else { continue }
             if transaction.productID == proProductID {
