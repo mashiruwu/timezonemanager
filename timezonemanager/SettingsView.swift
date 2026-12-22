@@ -21,6 +21,7 @@ struct SettingsView: View {
     @AppStorage("workStartHour") private var workStartHour: Int = 9
     @AppStorage("workEndHour") private var workEndHour: Int = 18
     @AppStorage("startOfWeek") private var startOfWeek: StartOfWeek = .monday
+    @AppStorage(WorkWeek.weekendsOffKey) private var weekendsOff: Bool = true
     
     @EnvironmentObject var storeManager: StoreManager
     @EnvironmentObject var appData: AppDataStore
@@ -62,6 +63,9 @@ struct SettingsView: View {
                     }
                     Stepper(value: $workEndHour, in: 0...23) {
                         Label { Text("Ends at \(formattedHour(workEndHour))") } icon: { TZRowIcon(systemImage: "sunset.fill", tint: TZDesign.Illustration.peach) }
+                    }
+                    Toggle(isOn: $weekendsOff) {
+                        Label { Text("Weekends off") } icon: { TZRowIcon(systemImage: "beach.umbrella.fill", tint: TZDesign.Illustration.mint) }
                     }
                 } header: {
                     TZSectionHeader(title: "Working hours")

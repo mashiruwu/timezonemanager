@@ -61,8 +61,8 @@ struct PlanView: View {
         let minutes = totalMinutes % 60
         var parts: [String] = []
         if days > 0 { parts.append(days == 1 ? String(localized: "1 day") : String(localized: "\(days) days")) }
-        if hours > 0 { parts.append("\(hours)h") }
-        if minutes > 0 { parts.append("\(minutes)m") }
+        if hours > 0 { parts.append(String(localized: "\(hours)h")) }
+        if minutes > 0 { parts.append(String(localized: "\(minutes)m")) }
         return "+" + parts.joined(separator: " ")
     }
 

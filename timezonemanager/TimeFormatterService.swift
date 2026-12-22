@@ -110,33 +110,33 @@ class TimeFormatterService {
             let status = DefaultAvailabilityProvider.shared.status(for: date, in: timeZone)
             switch status {
             case .available(let until):
-                let hoursLeft = until.timeIntervalSince(date) / 3600
-                if hoursLeft > 23 {
+                let minutesLeft = max(1, Int((until.timeIntervalSince(date) / 60).rounded(.up)))
+                if minutesLeft > 23 * 60 {
                     return (String(localized: "Available all day"), "green")
-                } else if hoursLeft > 1 {
-                    return (String(localized: "Working · \(Int(hoursLeft))h left"), "green")
+                } else if minutesLeft >= 60 {
+                    return (String(localized: "Working · \(minutesLeft / 60)h left"), "green")
                 } else {
-                    let minsLeft = Int(until.timeIntervalSince(date) / 60)
-                    return (String(localized: "Working · \(minsLeft) min left"), "green")
+                    return (String(localized: "Working · \(minutesLeft) min left"), "green")
                 }
             case .startsSoon(let at):
-                let hoursLeft = at.timeIntervalSince(date) / 3600
-                if hoursLeft >= 1 {
-                    let h = Int(hoursLeft)
-                    let m = Int((hoursLeft - Double(h)) * 60)
+                let minutesLeft = max(1, Int((at.timeIntervalSince(date) / 60).rounded(.up)))
+                if minutesLeft >= 60 {
+                    let h = minutesLeft / 60
+                    let m = minutesLeft % 60
                     if m > 0 {
                         return (String(localized: "Starts in \(h)h \(m)m"), "orange")
                     } else {
                         return (String(localized: "Starts in \(h)h"), "orange")
                     }
                 } else {
-                    let minsLeft = Int(at.timeIntervalSince(date) / 60)
-                    return (String(localized: "Starts in \(minsLeft) min"), "orange")
+                    return (String(localized: "Starts in \(minutesLeft) min"), "orange")
                 }
             case .outsideWorkingHours:
                 return (String(localized: "Off work"), "blue")
             case .likelySleeping:
                 return (String(localized: "Sleeping"), "red")
+            case .weekend:
+                return (String(localized: "Weekend"), "blue")
             }
         }
         var cal = Calendar(identifier: .gregorian)
@@ -145,6 +145,11 @@ class TimeFormatterService {
 
         let start = workStartHour
         let end = workEndHour
+        if WorkWeek.isDayOff(date, in: timeZone) {
+            return (hour >= 23 || hour < 6)
+                ? (String(localized: "Sleeping"), "red")
+                : (String(localized: "Weekend"), "blue")
+        }
         if start == end {
             return (String(localized: "Available all day"), "green")
         }
@@ -163,14 +168,28 @@ class TimeFormatterService {
         }
     }
 
+    /// The locale used for times and dates: the app's own language (so AM/PM and
+    /// month names match the UI), built from an identifier so the user's 12/24h
+    /// override can't rewrite the fixed patterns (QA1480). Tests can pin it.
+    var localeOverride: Locale?
+
+    private var locale: Locale {
+        if let localeOverride { return localeOverride }
+        let language = Bundle.main.preferredLocalizations.first ?? "en"
+        if language.contains("-") { return Locale(identifier: language) } // "pt-BR"
+        let region = Locale.current.region?.identifier
+        return Locale(identifier: region.map { "\(language)_\($0)" } ?? language)
+    }
+
     private func string(from date: Date, in timeZone: TimeZone, format: String) -> String {
-        let key = "\(timeZone.identifier)|\(format)"
+        let key = "\(timeZone.identifier)|\(format)|\(locale.identifier)"
         if let formatter = formatterCache[key] {
             return formatter.string(from: date)
         }
 
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        // A fixed pattern keeps the 12/24h choice; the locale gives "a. m.", "AM", etc.
+        formatter.locale = locale
         formatter.timeZone = timeZone
         formatter.dateFormat = format
         formatterCache[key] = formatter
@@ -178,10 +197,10 @@ class TimeFormatterService {
     }
 
     private func localizedString(from date: Date, in timeZone: TimeZone, template: String) -> String {
-        let key = "\(timeZone.identifier)|t:\(template)|\(Locale.current.identifier)"
+        let key = "\(timeZone.identifier)|t:\(template)|\(locale.identifier)"
         if let formatter = formatterCache[key] { return formatter.string(from: date) }
         let formatter = DateFormatter()
-        formatter.locale = .current
+        formatter.locale = locale
         formatter.timeZone = timeZone
         formatter.setLocalizedDateFormatFromTemplate(template)
         formatterCache[key] = formatter
@@ -208,6 +227,6 @@ class TimeFormatterService {
             return String(localized: "\(remainingMinutes) min")
         }
 
-        return "\(hours)h \(remainingMinutes)m"
+        return String(localized: "\(hours)h \(remainingMinutes)m")
     }
 }

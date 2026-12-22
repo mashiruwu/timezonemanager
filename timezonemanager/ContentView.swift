@@ -5,6 +5,7 @@ struct ContentView: View {
     @StateObject private var appData = AppDataStore()
     @StateObject private var holidayManager = HolidayManager()
     @EnvironmentObject private var storeManager: StoreManager
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding: Bool = false
     @AppStorage("themePreference") private var themePreference: ThemePreference = .system
     @State private var selectedTab: Int = [.plan, .bestTime].contains(ScreenshotScene.current) ? 1 : 0
@@ -50,6 +51,10 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(colorScheme)
+        .onChange(of: scenePhase) { phase in
+            // Timers stop while the app is suspended; catch the clock up on return.
+            if phase == .active { viewModel.refresh() }
+        }
     }
     
     private var colorScheme: ColorScheme? {

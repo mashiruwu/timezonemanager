@@ -31,10 +31,15 @@ public struct AddCitySheet: View {
             resolutionError = nil
             searchModel.searchText = newValue
         }
-        .onReceive(Timer.publish(every: UserDefaults.standard.bool(forKey: "showSeconds") ? 1 : 60, on: .main, in: .common).autoconnect()) { _ in
-            now = AppClock.now()
+        .onReceive(Self.ticker) { _ in
+            // Tick every second but only redraw when the shown time changes.
+            let next = AppClock.now()
+            let unit: Calendar.Component = UserDefaults.standard.bool(forKey: "showSeconds") ? .second : .minute
+            if !Calendar.current.isDate(next, equalTo: now, toGranularity: unit) { now = next }
         }
     }
+
+    private static let ticker = Timer.publish(every: 1, tolerance: 0.2, on: .main, in: .common).autoconnect()
 
     private static let popularCities = ["London", "New York", "Tokyo", "Lisbon", "Dubai", "Sydney"]
 

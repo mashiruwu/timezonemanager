@@ -95,6 +95,6 @@ struct CityRowView: View {
         let sign = diff > 0 ? "+" : "−"
         let minutes = abs(diff) / 60
         let h = minutes / 60, m = minutes % 60
-        return m == 0 ? "\(sign)\(h)h" : "\(sign)\(h)h \(m)m"
+        return sign + (m == 0 ? String(localized: "\(h)h") : String(localized: "\(h)h \(m)m"))
     }
 }

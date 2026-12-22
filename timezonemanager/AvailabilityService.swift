@@ -5,6 +5,29 @@ enum AvailabilityStatus: Equatable {
     case startsSoon(at: Date)
     case outsideWorkingHours
     case likelySleeping
+    case weekend
+}
+
+/// Weekend days follow the user's region (Sat–Sun in most places), evaluated on the
+/// other person's local date. Settings can turn this off for people who work weekends.
+enum WorkWeek {
+    static let weekendsOffKey = "weekendsOff"
+
+    static var weekendsOff: Bool {
+        UserDefaults.standard.object(forKey: weekendsOffKey) as? Bool ?? true
+    }
+
+    static func isWeekend(_ date: Date, in timeZone: TimeZone, locale: Locale = .current) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.locale = locale
+        cal.timeZone = timeZone
+        return cal.isDateInWeekend(date)
+    }
+
+    /// True when weekends count as time off and it is the weekend where the person is.
+    static func isDayOff(_ date: Date, in timeZone: TimeZone) -> Bool {
+        weekendsOff && isWeekend(date, in: timeZone)
+    }
 }
 
 protocol AvailabilityProviding {
@@ -34,15 +57,18 @@ class DefaultAvailabilityProvider: AvailabilityProviding {
         
         let start = workStartHour
         let end = workEndHour
-        
+        let hour = cal.component(.hour, from: date)
+
+        if WorkWeek.isDayOff(date, in: timeZone) {
+            return (hour >= 23 || hour < 6) ? .likelySleeping : .weekend
+        }
+
         if start == end {
             // Technically available all day
             let endOfDay = cal.date(bySettingHour: 23, minute: 59, second: 59, of: date)!
             return .available(until: endOfDay)
         }
-        
-        let hour = cal.component(.hour, from: date)
-        
+
         if isWorkingHours(for: date, durationMinutes: 1, in: timeZone) {
             // Find the end time for today's work block
             var endComponents = cal.dateComponents([.year, .month, .day], from: date)
@@ -76,6 +102,12 @@ class DefaultAvailabilityProvider: AvailabilityProviding {
         var nextStartDate = cal.date(from: startComponents)!
         if nextStartDate <= date {
             nextStartDate = cal.date(byAdding: .day, value: 1, to: nextStartDate)!
+        }
+        // The next workday's start, not Saturday's.
+        var guardDays = 0
+        while WorkWeek.isDayOff(nextStartDate, in: timeZone) && guardDays < 7 {
+            nextStartDate = cal.date(byAdding: .day, value: 1, to: nextStartDate)!
+            guardDays += 1
         }
         
         let timeUntilStart = nextStartDate.timeIntervalSince(date)

@@ -15,7 +15,10 @@ struct TimezoneManagerApp: App {
 
     init() {
         // Until the user picks in Settings, show times the way their region writes them.
-        UserDefaults.standard.register(defaults: ["is24HourFormat": TimeFormatterService.localePrefers24Hour])
+        UserDefaults.standard.register(defaults: [
+            "is24HourFormat": TimeFormatterService.localePrefers24Hour,
+            WorkWeek.weekendsOffKey: true
+        ])
     }
 
     var body: some Scene {
