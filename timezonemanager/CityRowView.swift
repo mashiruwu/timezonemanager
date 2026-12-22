@@ -7,8 +7,10 @@ struct CityRowView: View {
     let baseTimeZone: TimeZone
     let city: City
     var holiday: String? = nil
-    
+
     @EnvironmentObject private var storeManager: StoreManager
+    @AppStorage("workStartHour") private var workStartHour: Int = 9
+    @AppStorage("workEndHour") private var workEndHour: Int = 18
 
     var body: some View {
         let tz = TimeZone(identifier: city.timeZoneId) ?? .current
@@ -24,73 +26,94 @@ struct CityRowView: View {
             targetTimeZone: tz
         )
         let contactStatus = TimeFormatterService.shared.getContactStatus(date: now, timeZone: tz, isPro: storeManager.isPro)
-        let statusColor = color(for: contactStatus.color)
+        let statusColor = TZDesign.Colors.status(contactStatus.color)
         let flag = city.emoji ?? CountryService.shared.flag(for: city.timeZoneId)
         let displayHoliday = storeManager.isPro ? holiday : nil
+        let hasPerson = !(city.personName ?? "").isEmpty
+        let gmt = TimeFormatterService.shared.gmtOffsetString(timeZone: tz, at: now)
 
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 6) {
-                if let person = city.personName, !person.isEmpty {
-                    HStack(spacing: 6) {
-                        Text(flag)
-                        Text(person)
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(.primary)
-                    }
-                    Text("\(city.name), \(city.country)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    HStack(spacing: 6) {
-                        Text(flag)
-                        Text("\(city.name), \(city.country)")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(.primary)
-                    }
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
+            HStack(alignment: .center, spacing: TZDesign.Spacing.s) {
+                Text(flag)
+                    .font(.system(size: 24))
+                    .frame(width: 46, height: 46)
+                    .background(TZDesign.Illustration.tint(for: city.id.uuidString),
+                                in: RoundedRectangle(cornerRadius: TZDesign.Radius.tile, style: .continuous))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(hasPerson ? city.personName! : city.name)
+                        .font(TZDesign.Typography.headline)
+                        .foregroundStyle(TZDesign.Colors.label)
+                        .lineLimit(1)
+                    Text(hasPerson ? "\(city.name), \(city.country)" : city.country)
+                        .font(TZDesign.Typography.footnote)
+                        .foregroundStyle(TZDesign.Colors.labelSecondary)
+                        .lineLimit(1)
                 }
 
-                Text(contactStatus.text)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(statusColor)
-                    .padding(.top, 2)
-                    
-                if let holiday = displayHoliday {
+                Spacer(minLength: TZDesign.Spacing.xs)
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(TimeFormatterService.shared.timeString(from: now, in: tz))
+                        .font(TZDesign.Typography.clock)
+                        .foregroundStyle(TZDesign.Colors.label)
+                        .contentTransition(.numericText())
                     HStack(spacing: 4) {
-                        Image(systemName: "calendar.badge.exclamationmark")
-                        Text(holiday)
+                        Text(dayOffset ?? "Today")
+                            .foregroundStyle(dayOffset == nil ? TZDesign.Colors.labelTertiary : TZDesign.Colors.primary)
+                        if let short = Self.shortOffset(from: baseTimeZone, to: tz, at: now) {
+                            Text("· \(short)")
+                                .foregroundStyle(TZDesign.Colors.labelTertiary)
+                        }
                     }
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.purple)
+                    .font(TZDesign.Typography.caption)
                 }
             }
 
-            Spacer(minLength: 16)
+            TZDayRuler(date: now, timeZone: tz, workStart: workStartHour, workEnd: workEndHour)
 
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(TimeFormatterService.shared.timeString(from: now, in: tz))
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(.primary)
+            HStack(spacing: TZDesign.Spacing.xs) {
+                HStack(spacing: 6) {
+                    Circle().fill(statusColor).frame(width: 7, height: 7)
+                    Text(contactStatus.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .font(TZDesign.Typography.caption)
+                .foregroundStyle(statusColor)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(statusColor.opacity(0.12), in: Capsule())
+                .layoutPriority(1)
 
-                let gmt = TimeFormatterService.shared.gmtOffsetString(timeZone: tz, at: now)
-                Text("\(gmt) • \(dayOffset ?? "Today")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if let holiday = displayHoliday {
+                    Label(holiday, systemImage: "party.popper.fill")
+                        .font(TZDesign.Typography.caption)
+                        .foregroundStyle(TZDesign.Colors.info)
+                        .lineLimit(1)
+                }
 
-                Text(hoursOffset)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+
+                Text(gmt)
+                    .accessibilityLabel("\(hoursOffset), \(gmt)")
+                    .font(TZDesign.Typography.caption)
+                    .foregroundStyle(TZDesign.Colors.labelTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
-        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
     }
 
-    private func color(for name: String) -> Color {
-        switch name {
-        case "green": return .green
-        case "blue": return .blue
-        case "orange": return .orange
-        case "red": return .red
-        default: return .secondary
-        }
+    /// "+3h", "−2h", "+5h 30m"; nil when it's the same time.
+    static func shortOffset(from base: TimeZone, to target: TimeZone, at date: Date) -> String? {
+        let diff = target.secondsFromGMT(for: date) - base.secondsFromGMT(for: date)
+        guard diff != 0 else { return nil }
+        let sign = diff > 0 ? "+" : "−"
+        let minutes = abs(diff) / 60
+        let h = minutes / 60, m = minutes % 60
+        return m == 0 ? "\(sign)\(h)h" : "\(sign)\(h)h \(m)m"
     }
 }

@@ -1,0 +1,235 @@
+import SwiftUI
+
+// MARK: - Buttons
+
+struct TZPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(TZDesign.Typography.headline)
+            .foregroundStyle(TZDesign.Colors.onPrimary)
+            .frame(maxWidth: .infinity, minHeight: TZDesign.Spacing.primaryControl)
+            .padding(.horizontal, TZDesign.Spacing.m)
+            .background(TZDesign.Colors.primary.opacity(isEnabled ? 1 : 0.4),
+                        in: RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(TZDesign.Motion.quick, value: configuration.isPressed)
+            .contentShape(Rectangle())
+    }
+}
+
+struct TZSecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(TZDesign.Typography.headline)
+            .foregroundStyle(TZDesign.Colors.primary)
+            .frame(maxWidth: .infinity, minHeight: TZDesign.Spacing.primaryControl)
+            .padding(.horizontal, TZDesign.Spacing.m)
+            .background(TZDesign.Colors.primarySoft,
+                        in: RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(TZDesign.Motion.quick, value: configuration.isPressed)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Round icon button (e.g. "add city").
+struct TZIconButton: View {
+    let systemImage: String
+    let accessibilityLabel: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(TZDesign.Colors.onPrimary)
+                .frame(width: TZDesign.Spacing.minTap, height: TZDesign.Spacing.minTap)
+                .background(TZDesign.Colors.primary, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+// MARK: - Surfaces
+
+extension View {
+    /// Standard card: surface fill, card radius, hairline border, soft elevation.
+    func tzCard(padding: CGFloat = TZDesign.Spacing.m) -> some View {
+        self
+            .padding(padding)
+            .background(TZDesign.Colors.surface,
+                        in: RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous)
+                    .stroke(TZDesign.Colors.separator, lineWidth: TZDesign.Border.hairline)
+            )
+            .tzElevation()
+    }
+
+    /// Items enter with an 8pt rise and fade.
+    func tzEntrance(delay: Double = 0) -> some View {
+        modifier(TZEntrance(delay: delay))
+    }
+}
+
+private struct TZEntrance: ViewModifier {
+    let delay: Double
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: shown ? 0 : 8)
+            .opacity(shown ? 1 : 0.65)
+            .onAppear {
+                guard !shown else { return }
+                if let animation = TZDesign.Motion.standard {
+                    withAnimation(animation.delay(delay)) { shown = true }
+                } else {
+                    shown = true
+                }
+            }
+    }
+}
+
+// MARK: - Headers
+
+struct TZSectionHeader: View {
+    let title: String
+    var trailing: AnyView? = nil
+
+    var body: some View {
+        HStack(alignment: .center) {
+            Text(title.uppercased())
+                .font(TZDesign.Typography.sectionCaption)
+                .foregroundStyle(TZDesign.Colors.labelTertiary)
+                .tracking(0.6)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if let trailing { trailing }
+        }
+    }
+}
+
+struct TZScreenHeader: View {
+    let title: String
+    var subtitle: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.xxs) {
+            Text(title)
+                .font(TZDesign.Typography.largeTitle)
+                .foregroundStyle(TZDesign.Colors.label)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                Text(subtitle)
+                    .font(TZDesign.Typography.subheadline)
+                    .foregroundStyle(TZDesign.Colors.labelSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Pills
+
+struct TZPill: View {
+    let title: String
+    var emoji: String? = nil
+    var systemImage: String? = nil
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: TZDesign.Spacing.xxs) {
+                if let emoji { Text(emoji) }
+                if let systemImage {
+                    Image(systemName: systemImage).font(.system(size: 12, weight: .bold))
+                }
+                Text(title)
+            }
+            .font(TZDesign.Typography.subheadlineBold)
+            .foregroundStyle(isSelected ? TZDesign.Colors.onPrimary : TZDesign.Colors.label)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(isSelected ? TZDesign.Colors.primary : TZDesign.Colors.fill, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .animation(TZDesign.Motion.quick, value: isSelected)
+    }
+}
+
+struct TZProBadge: View {
+    var body: some View {
+        Text("PRO")
+            .font(.system(size: 10, weight: .heavy, design: .rounded))
+            .foregroundStyle(Color.black.opacity(0.8))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(TZDesign.Colors.pro, in: Capsule())
+            .accessibilityLabel("Pro feature")
+    }
+}
+
+// MARK: - State view
+
+/// Loading / empty / error state: artwork, a short message and at most two actions.
+struct TZStateView<Artwork: View>: View {
+    let title: String
+    let message: String
+    var primaryTitle: String? = nil
+    var primaryAction: (() -> Void)? = nil
+    var secondaryTitle: String? = nil
+    var secondaryAction: (() -> Void)? = nil
+    @ViewBuilder let artwork: () -> Artwork
+
+    var body: some View {
+        VStack(spacing: TZDesign.Spacing.m) {
+            artwork()
+                .accessibilityHidden(true)
+
+            VStack(spacing: TZDesign.Spacing.xs) {
+                Text(title)
+                    .font(TZDesign.Typography.headline)
+                    .foregroundStyle(TZDesign.Colors.label)
+                Text(message)
+                    .font(TZDesign.Typography.subheadline)
+                    .foregroundStyle(TZDesign.Colors.labelSecondary)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if let primaryTitle, let primaryAction {
+                Button(primaryTitle, action: primaryAction)
+                    .buttonStyle(TZPrimaryButtonStyle())
+            }
+            if let secondaryTitle, let secondaryAction {
+                Button(secondaryTitle, action: secondaryAction)
+                    .buttonStyle(TZSecondaryButtonStyle())
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .tzCard(padding: TZDesign.Spacing.l)
+    }
+}
+
+// MARK: - Settings-style rows
+
+struct TZRowIcon: View {
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(TZDesign.Colors.label.opacity(0.8))
+            .frame(width: 30, height: 30)
+            .background(tint, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}

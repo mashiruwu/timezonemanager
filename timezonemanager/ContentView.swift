@@ -11,7 +11,9 @@ struct ContentView: View {
     var body: some View {
         Group {
             if !hasSeenOnboarding {
-                OnboardingView(hasSeenOnboarding: $hasSeenOnboarding)
+                OnboardingView(hasSeenOnboarding: $hasSeenOnboarding) {
+                    appData.loadSampleCities()
+                }
             } else {
                 TabView {
                     WorldView(viewModel: viewModel)
@@ -31,7 +33,7 @@ struct ContentView: View {
                 }
                 .environmentObject(appData)
                 .environmentObject(holidayManager)
-                .tint(.purple)
+                .tint(TZDesign.Colors.primary)
                 .task(id: holidayCacheKey) {
                     guard storeManager.hasAccess(to: .holidays) else { return }
                     let year = Calendar.current.component(.year, from: Date())

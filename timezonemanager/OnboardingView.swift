@@ -1,82 +1,170 @@
 import SwiftUI
 
+/// Two short steps with a progress bar and Skip, ending inside the app with something to do.
 struct OnboardingView: View {
     @Binding var hasSeenOnboarding: Bool
-    @Environment(\.colorScheme) private var colorScheme
-    
+    var onLoadSamples: () -> Void = {}
+
+    @State private var step = 0
+    private let stepCount = 2
+
     var body: some View {
-        TabView {
-            onboardingPage(
-                icon: "globe.americas.fill",
-                title: "Know the right time anywhere",
-                subtitle: "Track friends, family, clients, or teammates across time zones."
-            )
-            
-            onboardingPage(
-                icon: "clock.arrow.2.circlepath",
-                title: "Preview future times",
-                subtitle: "Scrub forward and instantly see what time it will be everywhere."
-            )
-            
-            VStack(spacing: 24) {
-                Spacer()
-                Image(systemName: "calendar.badge.clock")
-                    .font(.system(size: 80))
-                    .foregroundStyle(.purple)
-                
-                Text("Find better meeting times")
-                    .font(.system(size: 28, weight: .bold))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.primary)
-                
-                Text("Get simple suggestions that respect everyone's local time.")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-                Spacer()
-                
-                Button {
-                    hasSeenOnboarding = true
-                } label: {
-                    Text("Get Started")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue, in: Capsule())
-                }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 60)
+        VStack(spacing: 0) {
+            topBar
+                .padding(.horizontal, TZDesign.Spacing.screen)
+                .padding(.top, TZDesign.Spacing.xs)
+
+            TabView(selection: $step) {
+                OnboardingStepOne().tag(0)
+                OnboardingStepTwo().tag(1)
             }
-            .tag(2)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .animation(TZDesign.Motion.standard, value: step)
+
+            actions
+                .padding(.horizontal, TZDesign.Spacing.screen)
+                .padding(.bottom, TZDesign.Spacing.l)
         }
-        .tabViewStyle(.page(indexDisplayMode: .always))
-        .background(background.ignoresSafeArea())
+        .background(TZDesign.Colors.background.ignoresSafeArea())
     }
 
-    private var background: Color {
-        colorScheme == .dark ? .black : Color(.systemBackground)
-    }
-    
-    private func onboardingPage(icon: String, title: String, subtitle: String) -> some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: icon)
-                .font(.system(size: 80))
-                .foregroundStyle(.blue)
-            
-            Text(title)
-                .font(.system(size: 28, weight: .bold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.primary)
-            
-            Text(subtitle)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-            Spacer()
+    private var topBar: some View {
+        HStack(spacing: TZDesign.Spacing.m) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TZDesign.Colors.fill)
+                    Capsule().fill(TZDesign.Colors.primary)
+                        .frame(width: geo.size.width * CGFloat(step + 1) / CGFloat(stepCount))
+                        .animation(TZDesign.Motion.standard, value: step)
+                }
+            }
+            .frame(height: 6)
+            .accessibilityElement()
+            .accessibilityLabel("Step \(step + 1) of \(stepCount)")
+
+            Button("Skip") { finish() }
+                .font(TZDesign.Typography.subheadlineBold)
+                .foregroundStyle(TZDesign.Colors.labelSecondary)
+                .frame(minWidth: TZDesign.Spacing.minTap, minHeight: TZDesign.Spacing.minTap)
         }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        VStack(spacing: TZDesign.Spacing.s) {
+            if step < stepCount - 1 {
+                Button("Continue") {
+                    withAnimation(TZDesign.Motion.standard) { step += 1 }
+                }
+                .buttonStyle(TZPrimaryButtonStyle())
+            } else {
+                Button("Try it with sample people") {
+                    onLoadSamples()
+                    finish()
+                }
+                .buttonStyle(TZPrimaryButtonStyle())
+                Button("Start empty") { finish() }
+                    .buttonStyle(TZSecondaryButtonStyle())
+            }
+        }
+    }
+
+    private func finish() {
+        hasSeenOnboarding = true
+    }
+}
+
+private struct OnboardingStepOne: View {
+    var body: some View {
+        VStack(spacing: TZDesign.Spacing.l) {
+            Spacer(minLength: 0)
+            ZStack(alignment: .bottom) {
+                TZSkyArtwork(hour: 10)
+                    .frame(height: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: TZDesign.Radius.sheet, style: .continuous))
+                TZMascot(mood: .greeting, size: 130)
+                    .offset(y: 40)
+            }
+            .padding(.bottom, 40)
+
+            OnboardingText(
+                title: "Everyone's time at a glance",
+                message: "Add the people you talk to. See their local time, their day and whether it's a good moment to reach them."
+            )
+
+            sampleRuler
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, TZDesign.Spacing.screen)
+    }
+
+    private var sampleRuler: some View {
+        VStack(spacing: TZDesign.Spacing.s) {
+            ForEach([("🇧🇷", "America/Sao_Paulo"), ("🇯🇵", "Asia/Tokyo")], id: \.1) { item in
+                HStack(spacing: TZDesign.Spacing.s) {
+                    Text(item.0)
+                    TZDayRuler(date: Date(), timeZone: TimeZone(identifier: item.1) ?? .current, workStart: 9, workEnd: 18)
+                }
+            }
+        }
+        .tzCard()
+        .accessibilityHidden(true)
+    }
+}
+
+private struct OnboardingStepTwo: View {
+    @State private var preview: Double = 0.25
+
+    var body: some View {
+        VStack(spacing: TZDesign.Spacing.l) {
+            Spacer(minLength: 0)
+            TZMascot(mood: .thinking, size: 120)
+
+            OnboardingText(
+                title: "Plan without the math",
+                message: "Slide forward to see everyone's time later, or let the app suggest the best meeting time."
+            )
+
+            VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
+                HStack {
+                    Text("Tomorrow, 10:00 AM")
+                        .font(TZDesign.Typography.headline)
+                        .foregroundStyle(TZDesign.Colors.label)
+                    Spacer()
+                    Text("+12h")
+                        .font(TZDesign.Typography.subheadlineBold)
+                        .foregroundStyle(TZDesign.Colors.onPrimary)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(TZDesign.Colors.primary, in: Capsule())
+                }
+                Slider(value: $preview)
+                    .tint(TZDesign.Colors.primary)
+                Label("Best time: 9:00 AM for everyone", systemImage: "sparkles")
+                    .font(TZDesign.Typography.subheadlineBold)
+                    .foregroundStyle(TZDesign.Colors.success)
+            }
+            .tzCard()
+            .accessibilityHidden(true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, TZDesign.Spacing.screen)
+    }
+}
+
+private struct OnboardingText: View {
+    let title: String
+    let message: String
+
+    var body: some View {
+        VStack(spacing: TZDesign.Spacing.xs) {
+            Text(title)
+                .font(TZDesign.Typography.title)
+                .foregroundStyle(TZDesign.Colors.label)
+            Text(message)
+                .font(TZDesign.Typography.body)
+                .foregroundStyle(TZDesign.Colors.labelSecondary)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

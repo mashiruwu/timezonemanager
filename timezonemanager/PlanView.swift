@@ -2,7 +2,6 @@ import SwiftUI
 
 struct PlanView: View {
     @ObservedObject var viewModel: TimezoneViewModel
-    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var storeManager: StoreManager
     @EnvironmentObject private var appData: AppDataStore
     @EnvironmentObject private var holidayManager: HolidayManager
@@ -10,23 +9,28 @@ struct PlanView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                background.ignoresSafeArea()
-                VStack(spacing: 24) {
-                    scrubberSection
-                    ScrollView {
-                    citiesPreview
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: TZDesign.Spacing.section) {
+                        TZScreenHeader(title: "Plan", subtitle: "Slide forward to see everyone's time later.")
+                        scrubberSection
+                        citiesPreview
                     }
-                    bestTimeButton
-                    
-                    if !storeManager.hasAccess(to: .removeAds) {
-                        AdBannerView()
-                    }
+                    .padding(.horizontal, TZDesign.Spacing.screen)
+                    .padding(.top, TZDesign.Spacing.xs)
+                    .padding(.bottom, TZDesign.Spacing.l)
                 }
-                .padding(.vertical)
 
+                bestTimeButton
+                    .padding(.horizontal, TZDesign.Spacing.screen)
+                    .padding(.vertical, TZDesign.Spacing.s)
+
+                if !storeManager.hasAccess(to: .removeAds) {
+                    AdBannerView()
+                }
             }
-            .navigationTitle("Plan")
+            .background(TZDesign.Colors.background.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showBestTimeSheet) {
                 BestTimeSheet(
                     now: viewModel.displayNow,
@@ -37,26 +41,6 @@ struct PlanView: View {
                 )
             }
         }
-    }
-
-    private var background: Color {
-        colorScheme == .dark ? .black : Color(.systemBackground)
-    }
-
-    private var panelFill: Color {
-        colorScheme == .dark ? .white.opacity(0.06) : Color(.secondarySystemBackground)
-    }
-
-    private var panelStroke: Color {
-        colorScheme == .dark ? .white.opacity(0.08) : Color(.separator).opacity(0.45)
-    }
-
-    private var selectedChipFill: Color {
-        colorScheme == .dark ? .purple : .purple.opacity(0.16)
-    }
-
-    private var unselectedChipFill: Color {
-        colorScheme == .dark ? .white.opacity(0.15) : Color(.tertiarySystemBackground)
     }
 
     static let maxPreviewOffset: TimeInterval = 48 * 3600
@@ -76,34 +60,39 @@ struct PlanView: View {
     }
 
     private var scrubberSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text(viewModel.isPreviewingTime ? "Previewing" : "Now")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if viewModel.isPreviewingTime {
-                    Text(Self.offsetLabel(for: viewModel.timeOffset))
-                        .font(.system(size: 20, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Color.purple)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.isPreviewingTime ? "Previewing" : "Right now")
+                        .font(TZDesign.Typography.sectionCaption)
+                        .foregroundStyle(TZDesign.Colors.labelTertiary)
+                        .textCase(.uppercase)
+                    Text(TimeFormatterService.shared.suggestionTitleString(from: viewModel.displayNow, in: viewModel.baseTimeZone))
+                        .font(TZDesign.Typography.headline)
+                        .foregroundStyle(TZDesign.Colors.label)
                         .contentTransition(.numericText())
                 }
+                Spacer()
+                Text(Self.offsetLabel(for: viewModel.timeOffset))
+                    .font(TZDesign.Typography.headline.monospacedDigit())
+                    .foregroundStyle(viewModel.isPreviewingTime ? TZDesign.Colors.onPrimary : TZDesign.Colors.labelSecondary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(viewModel.isPreviewingTime ? TZDesign.Colors.primary : TZDesign.Colors.fill, in: Capsule())
+                    .contentTransition(.numericText())
             }
 
-            Text(TimeFormatterService.shared.suggestionTitleString(from: viewModel.displayNow, in: viewModel.baseTimeZone))
-                .font(.headline)
-                .foregroundStyle(.primary)
-
-            VStack(spacing: 4) {
+            VStack(spacing: TZDesign.Spacing.xxs) {
                 Slider(value: clampedOffset, in: 0...Self.maxPreviewOffset, step: 1800)
-                    .tint(.purple)
+                    .tint(TZDesign.Colors.primary)
+                    .accessibilityLabel("Preview time")
                     .accessibilityValue(Self.offsetLabel(for: viewModel.timeOffset))
 
                 HStack {
                     ForEach(["Now", "+12h", "+24h", "+36h", "+48h"], id: \.self) { mark in
                         Text(mark)
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .font(TZDesign.Typography.caption)
+                            .foregroundStyle(TZDesign.Colors.labelTertiary)
                         if mark != "+48h" { Spacer(minLength: 0) }
                     }
                 }
@@ -111,47 +100,48 @@ struct PlanView: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    quickChip("Now", offset: 0)
-                    quickChip("+1h", offset: 3600)
-                    quickChip("+3h", offset: 10800)
-                    quickChip("+6h", offset: 21600)
-                    quickChip("+12h", offset: 43200)
-                    quickChip("Tomorrow", offset: 86400)
+                HStack(spacing: TZDesign.Spacing.xs) {
+                    ForEach(Self.quickOffsets, id: \.1) { item in
+                        TZPill(title: item.0, isSelected: viewModel.timeOffset == item.1) {
+                            withAnimation(TZDesign.Motion.standard) { viewModel.timeOffset = item.1 }
+                        }
+                    }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, TZDesign.Spacing.m)
             }
-            // Let the chips scroll to the panel's edges instead of being cut at the padding.
-            .padding(.horizontal, -16)
+            // Let the pills scroll to the card's edges instead of being cut at the padding.
+            .padding(.horizontal, -TZDesign.Spacing.m)
         }
-        .padding()
-        .background(panelFill, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(panelStroke, lineWidth: 1)
-        )
-        .padding(.horizontal)
+        .tzCard()
     }
+
+    static let quickOffsets: [(String, TimeInterval)] = [
+        ("Now", 0), ("+1h", 3600), ("+3h", 10800), ("+6h", 21600), ("+12h", 43200), ("Tomorrow", 86400)
+    ]
 
     private var clampedOffset: Binding<TimeInterval> {
         Binding(
             get: { min(max(viewModel.timeOffset, 0), Self.maxPreviewOffset) },
             set: { newValue in
-                withAnimation(.snappy) { viewModel.timeOffset = newValue }
+                withAnimation(TZDesign.Motion.quick) { viewModel.timeOffset = newValue }
             }
         )
     }
 
+    @ViewBuilder
     private var citiesPreview: some View {
-        VStack(spacing: 0) {
-            if appData.cities.isEmpty {
-                ContentUnavailableView("No cities yet", systemImage: "globe", description: Text("Add cities on the World tab to preview time changes."))
-                    .foregroundStyle(.primary, .secondary)
-                    .padding()
-            } else {
+        if appData.cities.isEmpty {
+            TZStateView(
+                title: "No cities yet",
+                message: "Add people and places on the World tab, then come back to plan."
+            ) {
+                TZMascot(mood: .thinking, size: 90, animated: false)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
+                TZSectionHeader(title: "At that time")
                 ForEach(appData.cities) { city in
                     let holiday = holidayManager.holidayName(on: viewModel.displayNow, in: city.timeZoneId)
-                
                     CityRowView(
                         now: viewModel.displayNow,
                         baseDate: viewModel.displayNow,
@@ -159,55 +149,19 @@ struct PlanView: View {
                         city: city,
                         holiday: holiday
                     )
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-
-                    if city != appData.cities.last {
-                        Divider()
-                    }
+                    .tzCard()
                 }
             }
         }
-        .background(panelFill, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(panelStroke, lineWidth: 1)
-        )
-        .padding(.horizontal)
     }
 
     private var bestTimeButton: some View {
         Button {
             showBestTimeSheet = true
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "person.3.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                Text("Find best meeting time")
-                    .font(.system(size: 17, weight: .semibold))
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-            }
-            .foregroundStyle(.white)
-            .padding()
-            .background(Color.blue.opacity(0.8), in: RoundedRectangle(cornerRadius: 16))
+            Label("Find the best meeting time", systemImage: "sparkles")
         }
-        .padding(.horizontal)
-    }
-
-    private func quickChip(_ title: String, offset: TimeInterval) -> some View {
-        Button {
-            withAnimation {
-                viewModel.timeOffset = offset
-            }
-        } label: {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(viewModel.timeOffset == offset && colorScheme == .dark ? .white : .primary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(viewModel.timeOffset == offset ? selectedChipFill : unselectedChipFill, in: Capsule())
-        }
+        .buttonStyle(TZPrimaryButtonStyle())
+        .disabled(appData.cities.isEmpty)
     }
 }
