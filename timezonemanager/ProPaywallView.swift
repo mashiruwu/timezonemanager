@@ -172,6 +172,7 @@ struct ProPaywallView: View {
                 .disabled(storeManager.isPurchasing)
             }
         }
+        .onAppear { storeManager.clearMessages() }
         .task {
             if storeManager.products.isEmpty && !storeManager.isLoadingProducts {
                 await storeManager.requestProducts()

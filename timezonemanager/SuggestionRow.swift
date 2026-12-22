@@ -86,7 +86,7 @@ struct SuggestionRow: View {
 
             if isPro {
                 let overlappingHolidays = getHolidaysForSuggestion()
-                ForEach(overlappingHolidays, id: \.name) { holiday in
+                ForEach(overlappingHolidays, id: \.location) { holiday in
                     Label("Holiday for \(holiday.location): \(holiday.name)", systemImage: "party.popper.fill")
                         .font(TZDesign.Typography.caption)
                         .foregroundStyle(TZDesign.Colors.info)
@@ -139,21 +139,11 @@ struct SuggestionRow: View {
 
     private func getHolidaysForSuggestion() -> [(name: String, location: String)] {
         var foundHolidays: [(name: String, location: String)] = []
-        let calendar = Calendar.current
-        
         for p in participants {
             if let cityHolidays = cachedHolidays[p.tz.identifier] {
-                // Calculate participant's local date for the suggestion start
-                let localStart = p.tz.secondsFromGMT(for: suggestion.start)
-                let localDate = suggestion.start.addingTimeInterval(TimeInterval(localStart))
-                
-                if let holiday = cityHolidays.first(where: {
-                    // Check if holiday matches year, month, day (it's safe to compare the Date objects if they are standard yyyy-MM-dd)
-                    calendar.isDate($0.date, inSameDayAs: suggestion.start) || 
-                    // Fallback to string comparison for robustness since timezones differ
-                    isSameDay(date1: $0.date, date2: suggestion.start, in: p.tz)
-                }) {
-                    foundHolidays.append((name: holiday.name, location: p.city?.personName ?? p.name))
+                // Holidays are stored as midnight in the city's zone: compare on its local day.
+                if let holiday = cityHolidays.first(where: { isSameDay(date1: $0.date, date2: suggestion.start, in: p.tz) }) {
+                    foundHolidays.append((name: holiday.name, location: p.city?.name ?? p.name))
                 }
             }
         }

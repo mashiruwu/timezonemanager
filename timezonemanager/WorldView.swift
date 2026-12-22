@@ -12,6 +12,7 @@ struct WorldView: View {
     @State private var cityToEdit: City? = nil
     @State private var showManageGroupsSheet: Bool = false
     @State private var showGroupsPaywall: Bool = false
+    @ScaledMetric(relativeTo: .largeTitle) private var heroClockSize: CGFloat = 44
 
     private var visibleCities: [City] {
         appData.visibleCities(matching: searchText)
@@ -27,7 +28,7 @@ struct WorldView: View {
                 cityList
                     .searchable(text: $searchText, prompt: "Search cities or people")
 
-                if !storeManager.hasAccess(to: .removeAds) && AdMobConfig.isConfigured {
+                if storeManager.showsAds && AdMobConfig.isConfigured {
                     AdBannerView()
                 }
             }
@@ -171,7 +172,7 @@ struct WorldView: View {
                     .font(TZDesign.Typography.subheadlineBold)
                     .foregroundStyle(ink.opacity(0.75))
                 Text(TimeFormatterService.shared.timeString(from: viewModel.displayNow, in: viewModel.baseTimeZone))
-                    .font(TZDesign.Typography.clockLarge)
+                    .font(.system(size: heroClockSize, weight: .heavy, design: .rounded).monospacedDigit())
                     .foregroundStyle(ink)
                     .contentTransition(.numericText())
                     .minimumScaleFactor(0.6)
@@ -182,7 +183,7 @@ struct WorldView: View {
             }
             .padding(TZDesign.Spacing.l)
         }
-        .frame(height: 170)
+        .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
         .clipShape(RoundedRectangle(cornerRadius: TZDesign.Radius.largeTile, style: .continuous))
         .tzElevation()
         .accessibilityElement(children: .combine)
@@ -217,7 +218,7 @@ struct WorldView: View {
                     appData.selectedGroupId = pinnedUUID
                 }
                 ForEach(appData.groups) { group in
-                    TZPill(title: LocalizedStringKey(group.name), emoji: group.emoji, isSelected: appData.selectedGroupId == group.id) {
+                    TZPill(verbatimTitle: group.name, emoji: group.emoji, isSelected: appData.selectedGroupId == group.id) {
                         appData.selectedGroupId = group.id
                     }
                 }
@@ -268,6 +269,8 @@ private struct WorldCityListRow: View {
         .contentShape(RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
         // Tap a card to edit it (swipe still works for pin and edit).
         .onTapGesture(perform: onEdit)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens details"))
         .accessibilityAction(named: "Edit", onEdit)
         .background(TZDesign.Colors.surface, in: RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
         .overlay(rowOverlay)

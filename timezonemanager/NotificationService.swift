@@ -38,11 +38,14 @@ class NotificationService {
         let name = city.personName ?? city.name
         content.title = String(localized: "\(name) is starting work")
         
-        let formattedHour = workStartHour == 0 ? "12:00 AM" : (workStartHour == 12 ? "12:00 PM" : (workStartHour > 12 ? "\(workStartHour - 12):00 PM" : "\(workStartHour):00 AM"))
+        guard let tz = TimeZone(identifier: city.timeZoneId) else { return }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let startDate = cal.date(bySettingHour: workStartHour, minute: 0, second: 0, of: Date()) ?? Date()
+        // Follows the 12/24h setting and the app language ("9:00 a. m.", "09:00").
+        let formattedHour = TimeFormatterService.shared.shortTimeString(from: startDate, in: tz)
         content.body = String(localized: "It's \(formattedHour) in \(city.name), so their workday is starting.")
         content.sound = .default
-        
-        guard let tz = TimeZone(identifier: city.timeZoneId) else { return }
         
         // Use standard DateComponents on a Calendar for the trigger.
         // `UNCalendarNotificationTrigger` will automatically adjust for DST.
@@ -63,8 +66,24 @@ class NotificationService {
         }
     }
     
-    func rescheduleAllNotifications(cities: [City], workStartHour: Int) {
-        Task {
+    private var rescheduleTask: Task<Void, Never>?
+
+    /// Cancels every start-of-work alert (e.g. when Pro is refunded).
+    func cancelAll(cities: [City]) {
+        rescheduleTask?.cancel()
+        for city in cities { cancelNotification(for: city.id) }
+    }
+
+    /// Debounced: rapid stepper taps end with one reschedule for the last value.
+    func rescheduleAllNotifications(cities: [City], workStartHour: Int, isPro: Bool = true) {
+        rescheduleTask?.cancel()
+        guard isPro else {
+            cancelAll(cities: cities)
+            return
+        }
+        rescheduleTask = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
             // Bulk cancel all availability notifications
             let allIdentifiers = cities.flatMap { city in
                 let baseIdentifier = "availability_\(city.id.uuidString)"
@@ -82,6 +101,7 @@ class NotificationService {
             
             // Reschedule
             for city in cities where city.notifyWhenAvailable {
+                guard !Task.isCancelled else { return }
                 try? await scheduleAvailabilityNotification(for: city, workStartHour: workStartHour)
             }
         }

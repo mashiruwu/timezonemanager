@@ -77,7 +77,15 @@ struct OnboardingView: View {
 }
 
 private struct OnboardingStepOne: View {
+    // Scrolls only when the text is too big to fit (accessibility sizes).
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: TZDesign.Spacing.l) {
             Spacer(minLength: 0)
             ZStack(alignment: .bottom) {
@@ -117,7 +125,15 @@ private struct OnboardingStepOne: View {
 private struct OnboardingStepTwo: View {
     @State private var preview: Double = 0.25
 
+    // Scrolls only when the text is too big to fit (accessibility sizes).
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: TZDesign.Spacing.l) {
             Spacer(minLength: 0)
             TZMascot(mood: .thinking, size: 120)

@@ -22,7 +22,13 @@ class AppDataStore: ObservableObject {
     }
 
     func canAddAnotherCity(storeManager: StoreManager) -> Bool {
-        return storeManager.hasAccess(to: .unlimitedCities) || cities.count < freeCityLimit
+        return storeManager.hasAccess(to: .unlimitedCities) || countedCities < freeCityLimit
+    }
+
+    /// Cities that count toward the free limit: the sample people don't, so trying
+    /// the samples never leaves a new user with a single free slot.
+    var countedCities: Int {
+        cities.filter { !$0.isSample }.count
     }
 
     private func loadGroups() {
@@ -78,6 +84,10 @@ class AppDataStore: ObservableObject {
     func saveCities() {
         if let data = try? JSONEncoder().encode(cities) {
             defaults.set(data, forKey: citiesKey)
+        }
+        // Only the real store feeds the widget (tests use their own defaults).
+        if defaults === UserDefaults.standard {
+            WidgetSync.push(cities: cities)
         }
     }
 
@@ -178,10 +188,10 @@ class AppDataStore: ObservableObject {
     func loadSampleCities() {
         guard cities.isEmpty else { return }
         cities = [
-            City(id: UUID(), name: "São Paulo", country: "Brazil", timeZoneId: "America/Sao_Paulo", personName: "Ana", emoji: "🇧🇷"),
-            City(id: UUID(), name: "New York", country: "United States", timeZoneId: "America/New_York", personName: "Alex", emoji: "🇺🇸"),
-            City(id: UUID(), name: "London", country: "United Kingdom", timeZoneId: "Europe/London", personName: "James", emoji: "🇬🇧"),
-            City(id: UUID(), name: "Tokyo", country: "Japan", timeZoneId: "Asia/Tokyo", personName: "Yuki", emoji: "🇯🇵")
+            City(id: UUID(), name: String(localized: "São Paulo"), country: "Brazil", timeZoneId: "America/Sao_Paulo", personName: "Ana", emoji: "🇧🇷", isSample: true),
+            City(id: UUID(), name: String(localized: "New York"), country: "United States", timeZoneId: "America/New_York", personName: "Alex", emoji: "🇺🇸", isSample: true),
+            City(id: UUID(), name: String(localized: "London"), country: "United Kingdom", timeZoneId: "Europe/London", personName: "James", emoji: "🇬🇧", isSample: true),
+            City(id: UUID(), name: String(localized: "Tokyo"), country: "Japan", timeZoneId: "Asia/Tokyo", personName: "Yuki", emoji: "🇯🇵", isSample: true)
         ]
         saveCities()
     }

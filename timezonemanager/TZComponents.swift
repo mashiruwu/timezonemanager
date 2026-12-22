@@ -137,11 +137,28 @@ struct TZScreenHeader: View {
 // MARK: - Pills
 
 struct TZPill: View {
-    let title: LocalizedStringKey
+    let title: Text
     var emoji: String? = nil
     var systemImage: String? = nil
     let isSelected: Bool
     let action: () -> Void
+
+    init(title: LocalizedStringKey, emoji: String? = nil, systemImage: String? = nil, isSelected: Bool, action: @escaping () -> Void) {
+        self.title = Text(title)
+        self.emoji = emoji
+        self.systemImage = systemImage
+        self.isSelected = isSelected
+        self.action = action
+    }
+
+    /// For names people typed (groups, people): shown as written, never translated.
+    init(verbatimTitle: String, emoji: String? = nil, systemImage: String? = nil, isSelected: Bool, action: @escaping () -> Void) {
+        self.title = Text(verbatim: verbatimTitle)
+        self.emoji = emoji
+        self.systemImage = systemImage
+        self.isSelected = isSelected
+        self.action = action
+    }
 
     var body: some View {
         Button(action: action) {
@@ -150,14 +167,16 @@ struct TZPill: View {
                 if let systemImage {
                     Image(systemName: systemImage).font(.system(size: 12, weight: .bold))
                 }
-                Text(title)
+                title
             }
             .font(TZDesign.Typography.subheadlineBold)
             .foregroundStyle(isSelected ? TZDesign.Colors.onPrimary : TZDesign.Colors.label)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
             .background(isSelected ? TZDesign.Colors.primary : TZDesign.Colors.fill, in: Capsule())
-            .contentShape(Capsule())
+            // 36pt pill, 44pt touch target.
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -4,7 +4,8 @@ import XCTest
 final class PlanAndGreetingTests: XCTestCase {
     func testOffsetLabels() {
         XCTAssertEqual(PlanView.offsetLabel(for: 0), "Now")
-        XCTAssertEqual(PlanView.offsetLabel(for: -3600), "Now")
+        XCTAssertEqual(PlanView.offsetLabel(for: -3600), "−1h") // a picked time in the past
+        XCTAssertEqual(PlanView.offsetLabel(for: 20), "Now")
         XCTAssertEqual(PlanView.offsetLabel(for: 1800), "+30m")
         XCTAssertEqual(PlanView.offsetLabel(for: 3 * 3600), "+3h")
         XCTAssertEqual(PlanView.offsetLabel(for: 3.5 * 3600), "+3h 30m")

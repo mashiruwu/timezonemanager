@@ -2,7 +2,8 @@ import Foundation
 import SwiftUI
 
 struct BestTimeSheet: View {
-    let now: Date
+    /// Fixed when the sheet opens, so clock ticks don't redo the search.
+    private let now: Date
     let baseCityName: String
     let baseTimeZone: TimeZone
     let cities: [City]
@@ -13,7 +14,7 @@ struct BestTimeSheet: View {
     @State private var durationMinutes: Int = 60
     @State private var stepMinutes: Int = 30
     @State private var horizonHours: Int = 48
-    @State private var includeWeekends: Bool = true
+    @State private var includeWeekends: Bool = !WorkWeek.weekendsOff
     @State private var selectedCityIDs: Set<City.ID>
 
     @AppStorage("workStartHour") private var workStartHour: Int = 9
@@ -42,6 +43,8 @@ struct BestTimeSheet: View {
     private var totalParticipants: Int { participants.count }
 
     private var suggestions: [TimeSuggestion] {
+        let participants = self.participants
+        let totalParticipants = participants.count
         guard totalParticipants > 0 else { return [] }
         let start = nextAligned(date: now, stepMinutes: stepMinutes)
         let end = start.addingTimeInterval(TimeInterval(horizonHours * 3600))
@@ -105,7 +108,7 @@ struct BestTimeSheet: View {
                         .allowsHitTesting(false)
                     ForEach(cities) { city in
                         TZPill(
-                            title: LocalizedStringKey(city.personName ?? city.name),
+                            verbatimTitle: city.personName ?? city.name,
                             emoji: city.emoji ?? CountryService.shared.flag(for: city.timeZoneId),
                             isSelected: selectedCityIDs.contains(city.id)
                         ) {
@@ -149,7 +152,7 @@ struct BestTimeSheet: View {
     static func durationLabel(_ minutes: Int) -> String {
         let h = minutes / 60, m = minutes % 60
         if h == 0 { return String(localized: "\(m) min") }
-        return m == 0 ? "\(h)h" : "\(h)h \(m)m"
+        return m == 0 ? String(localized: "\(h)h") : String(localized: "\(h)h \(m)m")
     }
 
     private var emptyState: some View {

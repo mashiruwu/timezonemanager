@@ -7,10 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8BA0C0DE0000000000001004 /* TimezoneEasyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8BA0C0DE0000000000001000 /* TimezoneEasyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8BEFEF62302E7DF800C23AAA /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 8BEFEF61302E7DF800C23AAA /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		8BA0C0DE0000000000001006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8B9936092F07E44600F570F8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8BA0C0DE0000000000001008;
+			remoteInfo = TimezoneEasyWidgetExtension;
+		};
 		8B7CC0FB2FF2A3B10035C333 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8B9936092F07E44600F570F8 /* Project object */;
@@ -27,13 +35,51 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		8BA0C0DE0000000000001005 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8BA0C0DE0000000000001004 /* TimezoneEasyWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		8BA0C0DE0000000000001000 /* TimezoneEasyWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimezoneEasyWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8B7CC0F72FF2A3B10035C333 /* timezonemanagerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = timezonemanagerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8B7CC1042FF2A3D50035C333 /* timezonemanagerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = timezonemanagerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8B9936112F07E44600F570F8 /* timezonemanager.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = timezonemanager.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		8BA0C0DE0000000000001003 /* Exceptions for "TimezoneEasyWidget" folder in "TimezoneEasyWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 8BA0C0DE0000000000001008 /* TimezoneEasyWidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		8BA0C0DE0000000000001002 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		8BA0C0DE0000000000001001 /* TimezoneEasyWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				8BA0C0DE0000000000001003 /* Exceptions for "TimezoneEasyWidget" folder in "TimezoneEasyWidgetExtension" target */,
+			);
+			path = TimezoneEasyWidget;
+			sourceTree = "<group>";
+		};
 		8B7CC0F82FF2A3B10035C333 /* timezonemanagerTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = timezonemanagerTests;
@@ -52,6 +98,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		8BA0C0DE000000000000100A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8B7CC0F42FF2A3B10035C333 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -81,6 +134,8 @@
 			isa = PBXGroup;
 			children = (
 				8B9936132F07E44600F570F8 /* timezonemanager */,
+				8BA0C0DE0000000000001002 /* Shared */,
+				8BA0C0DE0000000000001001 /* TimezoneEasyWidget */,
 				8B7CC0F82FF2A3B10035C333 /* timezonemanagerTests */,
 				8B7CC1052FF2A3D50035C333 /* timezonemanagerUITests */,
 				8B9936122F07E44600F570F8 /* Products */,
@@ -94,6 +149,7 @@
 				8B9936112F07E44600F570F8 /* timezonemanager.app */,
 				8B7CC0F72FF2A3B10035C333 /* timezonemanagerTests.xctest */,
 				8B7CC1042FF2A3D50035C333 /* timezonemanagerUITests.xctest */,
+				8BA0C0DE0000000000001000 /* TimezoneEasyWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -101,6 +157,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		8BA0C0DE0000000000001008 /* TimezoneEasyWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8BA0C0DE000000000000100C /* Build configuration list for PBXNativeTarget "TimezoneEasyWidgetExtension" */;
+			buildPhases = (
+				8BA0C0DE0000000000001009 /* Sources */,
+				8BA0C0DE000000000000100A /* Frameworks */,
+				8BA0C0DE000000000000100B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				8BA0C0DE0000000000001001 /* TimezoneEasyWidget */,
+				8BA0C0DE0000000000001002 /* Shared */,
+			);
+			name = TimezoneEasyWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = TimezoneEasyWidgetExtension;
+			productReference = 8BA0C0DE0000000000001000 /* TimezoneEasyWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		8B7CC0F62FF2A3B10035C333 /* timezonemanagerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8B7CC0FD2FF2A3B10035C333 /* Build configuration list for PBXNativeTarget "timezonemanagerTests" */;
@@ -154,13 +233,16 @@
 				8B99360D2F07E44600F570F8 /* Sources */,
 				8B99360E2F07E44600F570F8 /* Frameworks */,
 				8B99360F2F07E44600F570F8 /* Resources */,
+				8BA0C0DE0000000000001005 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				8BA0C0DE0000000000001007 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				8B9936132F07E44600F570F8 /* timezonemanager */,
+				8BA0C0DE0000000000001002 /* Shared */,
 			);
 			name = timezonemanager;
 			packageProductDependencies = (
@@ -191,6 +273,9 @@
 					8B9936102F07E44600F570F8 = {
 						CreatedOnToolsVersion = 26.0.1;
 					};
+					8BA0C0DE0000000000001008 = {
+						CreatedOnToolsVersion = 27.0;
+					};
 				};
 			};
 			buildConfigurationList = 8B99360C2F07E44600F570F8 /* Build configuration list for PBXProject "timezonemanager" */;
@@ -215,11 +300,19 @@
 				8B9936102F07E44600F570F8 /* timezonemanager */,
 				8B7CC0F62FF2A3B10035C333 /* timezonemanagerTests */,
 				8B7CC1032FF2A3D50035C333 /* timezonemanagerUITests */,
+				8BA0C0DE0000000000001008 /* TimezoneEasyWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		8BA0C0DE000000000000100B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8B7CC0F52FF2A3B10035C333 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -244,6 +337,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		8BA0C0DE0000000000001009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8B7CC0F32FF2A3B10035C333 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -268,6 +368,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		8BA0C0DE0000000000001007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8BA0C0DE0000000000001008 /* TimezoneEasyWidgetExtension */;
+			targetProxy = 8BA0C0DE0000000000001006 /* PBXContainerItemProxy */;
+		};
 		8B7CC0FC2FF2A3B10035C333 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 8B9936102F07E44600F570F8 /* timezonemanager */;
@@ -281,6 +386,64 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		8BA0C0DE000000000000100D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TimezoneEasyWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = JZNPKB7CRS;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TimezoneEasyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.diegohenrick.gen.timezoneapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		8BA0C0DE000000000000100E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TimezoneEasyWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = JZNPKB7CRS;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TimezoneEasyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.diegohenrick.gen.timezoneapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 		8B7CC0FE2FF2A3B10035C333 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -501,6 +664,7 @@
 				GAD_BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/2435281174";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
+				CODE_SIGN_ENTITLEMENTS = timezonemanager.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy Pro";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -540,6 +704,7 @@
 				GAD_BANNER_AD_UNIT_ID = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
+				CODE_SIGN_ENTITLEMENTS = timezonemanager.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy Pro";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -569,6 +734,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		8BA0C0DE000000000000100C /* Build configuration list for PBXNativeTarget "TimezoneEasyWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8BA0C0DE000000000000100D /* Debug */,
+				8BA0C0DE000000000000100E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		8B7CC0FD2FF2A3B10035C333 /* Build configuration list for PBXNativeTarget "timezonemanagerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

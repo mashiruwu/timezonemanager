@@ -20,7 +20,8 @@ class LocalHolidayProvider: HolidayProviding {
             "10-31": ["America/New_York": "Halloween", "America/Los_Angeles": "Halloween", "Europe/London": "Halloween"],
             "07-04": ["America/New_York": String(localized: "Independence Day"), "America/Los_Angeles": String(localized: "Independence Day")],
             "09-07": ["America/Sao_Paulo": String(localized: "Independence Day")],
-            "02-14": ["global": String(localized: "Valentine's Day")]
+            // Brazil celebrates lovers on 12 June, not 14 February.
+            "02-14": ["global": String(localized: "Valentine's Day"), "America/Sao_Paulo": ""]
         ]
         
         var results: [Holiday] = []
@@ -31,7 +32,7 @@ class LocalHolidayProvider: HolidayProviding {
         formatter.timeZone = TimeZone(identifier: timeZoneId) ?? .current
         
         for (mmdd, locations) in holidaysMap {
-            if let specificHoliday = locations[timeZoneId] ?? locations["global"] {
+            if let specificHoliday = locations[timeZoneId] ?? locations["global"], !specificHoliday.isEmpty {
                 if let date = formatter.date(from: "\(year)-\(mmdd)") {
                     results.append(Holiday(name: specificHoliday, date: date))
                 }

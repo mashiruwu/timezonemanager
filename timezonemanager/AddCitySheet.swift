@@ -81,7 +81,8 @@ public struct AddCitySheet: View {
                         Text("Type a city, then tap it to add.")
                             .font(TZDesign.Typography.subheadline)
                             .foregroundStyle(TZDesign.Colors.labelSecondary)
-                        FlowChips(items: Self.popularCities) { searchText = $0 }
+                        // Search in the user's language: the chip shows "Londres", so search "Londres".
+                        FlowChips(items: Self.popularCities) { searchText = String(localized: String.LocalizationValue($0)) }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, TZDesign.Spacing.m)
@@ -96,6 +97,14 @@ public struct AddCitySheet: View {
                     }
                 } header: {
                     TZSectionHeader(title: "Places")
+                }
+            } else if !searchModel.hasAnswered {
+                Section {
+                    HStack(spacing: TZDesign.Spacing.s) {
+                        ProgressView()
+                        Text("Searching…")
+                            .foregroundStyle(TZDesign.Colors.labelSecondary)
+                    }
                 }
             } else if !isResolvingPlace {
                 Section {
@@ -258,7 +267,9 @@ public struct AddCitySheet: View {
             do {
                 selectedPlace = try await searchModel.resolve(result)
             } catch {
-                resolutionError = error.localizedDescription
+                // CLGeocoder errors read like "kCLErrorDomain error 8"; show our own words.
+                resolutionError = (error as? PlaceResolutionError)?.errorDescription
+                    ?? String(localized: "Couldn't find that place. Check your connection and try again.")
             }
             isResolvingPlace = false
         }
@@ -307,6 +318,8 @@ private enum PlaceResolutionError: LocalizedError {
 
 private final class PlaceSearchModel: NSObject, ObservableObject, MKLocalSearchCompleterDelegate {
     @Published var results: [MKLocalSearchCompletion] = []
+    /// False between typing and MapKit's answer, so "No places found" doesn't flash.
+    @Published var hasAnswered = false
 
     var searchText: String = "" {
         didSet {
@@ -314,6 +327,7 @@ private final class PlaceSearchModel: NSObject, ObservableObject, MKLocalSearchC
             if query.isEmpty {
                 results = []
             }
+            hasAnswered = false
             completer.queryFragment = query
         }
     }
@@ -340,12 +354,14 @@ private final class PlaceSearchModel: NSObject, ObservableObject, MKLocalSearchC
 
         DispatchQueue.main.async {
             self.results = filtered
+            self.hasAnswered = true
         }
     }
 
     func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
         DispatchQueue.main.async {
             self.results = []
+            self.hasAnswered = true
         }
     }
 

@@ -16,6 +16,7 @@ struct CityRowView: View {
     @EnvironmentObject private var storeManager: StoreManager
     @AppStorage("workStartHour") private var workStartHour: Int = 9
     @AppStorage("workEndHour") private var workEndHour: Int = 18
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let tz = TimeZone(identifier: city.timeZoneId) ?? .current
@@ -32,9 +33,15 @@ struct CityRowView: View {
         let hasPerson = !(city.personName ?? "").isEmpty
         let offset = Self.shortOffset(from: baseTimeZone, to: tz, at: now)
         let whenText = [dayOffset, offset].compactMap { $0 }.joined(separator: " · ")
+        // At accessibility text sizes the two lines stack, so nothing shrinks to "Ana…".
+        let isAX = dynamicTypeSize.isAccessibilitySize
+        let lines = isAX ? 3 : 1
+        let layout = isAX
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TZDesign.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: TZDesign.Spacing.s))
 
         VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
-            HStack(spacing: TZDesign.Spacing.s) {
+            layout {
                 Text(flag)
                     .font(.system(size: 22))
                     .frame(width: 42, height: 42)
@@ -46,7 +53,7 @@ struct CityRowView: View {
                     Text(hasPerson ? city.personName! : city.name)
                         .font(TZDesign.Typography.headline)
                         .foregroundStyle(TZDesign.Colors.label)
-                        .lineLimit(1)
+                        .lineLimit(lines)
 
                     HStack(spacing: 6) {
                         Circle().fill(statusColor).frame(width: 7, height: 7)
@@ -59,12 +66,12 @@ struct CityRowView: View {
                         }
                     }
                     .font(TZDesign.Typography.caption)
-                    .lineLimit(1)
+                    .lineLimit(lines)
                 }
 
-                Spacer(minLength: TZDesign.Spacing.xs)
+                if !isAX { Spacer(minLength: TZDesign.Spacing.xs) }
 
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: isAX ? .leading : .trailing, spacing: 3) {
                     Text(TimeFormatterService.shared.timeString(from: now, in: tz))
                         .font(TZDesign.Typography.clock)
                         .foregroundStyle(TZDesign.Colors.label)
@@ -74,7 +81,7 @@ struct CityRowView: View {
                         Text(whenText)
                             .font(TZDesign.Typography.caption)
                             .foregroundStyle(dayOffset == nil ? TZDesign.Colors.labelTertiary : TZDesign.Colors.primary)
-                            .lineLimit(1)
+                            .lineLimit(lines)
                     }
                 }
             }
@@ -84,17 +91,12 @@ struct CityRowView: View {
                     .padding(.leading, 42 + TZDesign.Spacing.s)
             }
         }
+        // Combined children already read the status; no extra value (it was read twice).
         .accessibilityElement(children: .combine)
-        .accessibilityValue(contactStatus.text)
     }
 
     /// "+3h", "−2h", "+5h 30m"; nil when it's the same time.
     static func shortOffset(from base: TimeZone, to target: TimeZone, at date: Date) -> String? {
-        let diff = target.secondsFromGMT(for: date) - base.secondsFromGMT(for: date)
-        guard diff != 0 else { return nil }
-        let sign = diff > 0 ? "+" : "−"
-        let minutes = abs(diff) / 60
-        let h = minutes / 60, m = minutes % 60
-        return sign + (m == 0 ? String(localized: "\(h)h") : String(localized: "\(h)h \(m)m"))
+        PeopleClock.shortOffset(from: base, to: target, at: date)
     }
 }

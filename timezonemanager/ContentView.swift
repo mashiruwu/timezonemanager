@@ -51,10 +51,23 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(colorScheme)
+        .onChange(of: storeManager.isPro) { isPro in
+            // Refunded or revoked: start-of-work alerts are a Pro feature.
+            if !isPro && storeManager.entitlementsChecked {
+                NotificationService.shared.cancelAll(cities: appData.cities)
+            }
+        }
+        .onChange(of: selectedTab) { tab in
+            // A Plan preview shouldn't silently shift the World clocks.
+            if tab != 1 { viewModel.resetTimeOffset() }
+        }
         .onChange(of: scenePhase) { phase in
             // Timers stop while the app is suspended; catch the clock up on return.
             if phase == .active { viewModel.refresh() }
+            // Settings (24h, work hours, weekends) may have changed: refresh the widget.
+            WidgetSync.push(cities: appData.cities)
         }
+        .onAppear { WidgetSync.push(cities: appData.cities) }
     }
     
     private var colorScheme: ColorScheme? {

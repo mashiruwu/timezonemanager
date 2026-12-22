@@ -26,6 +26,11 @@ struct SettingsView: View {
     @EnvironmentObject var storeManager: StoreManager
     @EnvironmentObject var appData: AppDataStore
     @State private var showPaywall: Bool = false
+    @State private var showRestoreResult: Bool = false
+
+    private var restoreAlertTitle: LocalizedStringKey {
+        storeManager.isPro ? "Purchase restored." : "Restore purchases"
+    }
 
     var body: some View {
         NavigationStack {
@@ -59,7 +64,7 @@ struct SettingsView: View {
                         Label { Text("Starts at \(formattedHour(workStartHour))") } icon: { TZRowIcon(systemImage: "sunrise.fill", tint: TZDesign.Illustration.butter) }
                     }
                     .onChange(of: workStartHour) { newValue in
-                        NotificationService.shared.rescheduleAllNotifications(cities: appData.cities, workStartHour: newValue)
+                        NotificationService.shared.rescheduleAllNotifications(cities: appData.cities, workStartHour: newValue, isPro: storeManager.hasAccess(to: .availabilityNotifications))
                     }
                     Stepper(value: $workEndHour, in: 0...23) {
                         Label { Text("Ends at \(formattedHour(workEndHour))") } icon: { TZRowIcon(systemImage: "sunset.fill", tint: TZDesign.Illustration.peach) }
@@ -89,7 +94,11 @@ struct SettingsView: View {
                 Section {
                     if !storeManager.isPro {
                         Button {
-                            Task { await storeManager.restorePurchases() }
+                            guard !storeManager.isPurchasing else { return }
+                            Task {
+                                await storeManager.restorePurchases()
+                                showRestoreResult = true
+                            }
                         } label: {
                             Label { Text("Restore purchases").foregroundStyle(TZDesign.Colors.label) } icon: { TZRowIcon(systemImage: "arrow.clockwise", tint: TZDesign.Illustration.mint) }
                         }
@@ -111,6 +120,14 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .sheet(isPresented: $showPaywall) {
                 ProPaywallView()
+            }
+            .alert(restoreAlertTitle, isPresented: Binding(
+                get: { showRestoreResult && !storeManager.isPurchasing },
+                set: { if !$0 { showRestoreResult = false; storeManager.clearMessages() } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: storeManager.restoreMessage ?? storeManager.purchaseError ?? "")
             }
         }
     }
@@ -157,7 +174,7 @@ struct SettingsView: View {
         }
     }
 
-    private func proPerk(_ text: String) -> some View {
+    private func proPerk(_ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(TZDesign.Colors.success)
@@ -169,13 +186,9 @@ struct SettingsView: View {
     }
 
     private func formattedHour(_ hour: Int) -> String {
-        if is24HourFormat {
-            return String(format: "%02d:00", hour)
-        } else {
-            let h = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour)
-            let ampm = hour >= 12 ? "PM" : "AM"
-            return "\(h):00 \(ampm)"
-        }
+        _ = is24HourFormat // redraw when the setting changes
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+        return TimeFormatterService.shared.shortTimeString(from: date, in: .current)
     }
 
     private var appVersion: String {

@@ -18,11 +18,11 @@ enum TZDesign {
         static let separator = dynamic(light: 0xE4E5EB, dark: 0x2E3037, hcLight: 0xC7C8D0, hcDark: 0x50525A)
         static let label = dynamic(light: 0x13151A, dark: 0xFFFFFF, hcLight: 0x111216, hcDark: 0xFFFFFF)
         static let labelSecondary = dynamic(light: 0x62656F, dark: 0xCFD1D8, hcLight: 0x4F525B, hcDark: 0xE1E2E8)
-        static let labelTertiary = dynamic(light: 0x858892, dark: 0xA9ACB5, hcLight: 0x6D7079, hcDark: 0xC6C8CF)
+        static let labelTertiary = dynamic(light: 0x6E717B, dark: 0xA9ACB5, hcLight: 0x5C5F68, hcDark: 0xC6C8CF)
 
-        static let success = dynamic(light: 0x2FA75B, dark: 0x59D17E, hcLight: 0x1F8745, hcDark: 0x72E493)
-        static let warning = dynamic(light: 0xE67E17, dark: 0xFFA04A, hcLight: 0xB85F08, hcDark: 0xFFB46E)
-        static let error = dynamic(light: 0xD93D43, dark: 0xFF6468, hcLight: 0xB8242C, hcDark: 0xFF8588)
+        static let success = dynamic(light: 0x1A7D3F, dark: 0x59D17E, hcLight: 0x166F37, hcDark: 0x72E493)
+        static let warning = dynamic(light: 0xAD5C00, dark: 0xFFA04A, hcLight: 0x9A5200, hcDark: 0xFFB46E)
+        static let error = dynamic(light: 0xC9343A, dark: 0xFF6468, hcLight: 0xA82028, hcDark: 0xFF8588)
         static let info = dynamic(light: 0x6A5BE0, dark: 0xA79BFF, hcLight: 0x5143C4, hcDark: 0xBCB3FF)
 
         /// Pro accent (used only for Pro badges and the paywall).

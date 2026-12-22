@@ -18,12 +18,28 @@
         }
       }
     },
+    "%@ (you): %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (você): %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (tú): %2$@"
+          }
+        }
+      }
+    },
     "%@ ahead" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ por delante"
+            "value" : "%@ más"
           }
         },
         "pt-BR" : {
@@ -39,7 +55,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ por detrás"
+            "value" : "%@ menos"
           }
         },
         "pt-BR" : {
@@ -461,7 +477,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicione as pessoas com quem você fala. Veja a hora local, como está o dia delas e se é um bom momento para chamar."
+            "value" : "Adicione as pessoas com quem você fala. Veja a hora local, como está o dia delas e se é um bom momento para falar com elas."
           }
         }
       }
@@ -706,6 +722,22 @@
         }
       }
     },
+    "Couldn't find that place. Check your connection and try again." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não encontramos esse lugar. Verifique sua conexão e tente de novo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No encontramos ese lugar. Revisa tu conexión e inténtalo de nuevo."
+          }
+        }
+      }
+    },
     "Couldn't load the price from the App Store." : {
       "localizations" : {
         "es" : {
@@ -767,6 +799,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escuro"
+          }
+        }
+      }
+    },
+    "Date" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha"
           }
         }
       }
@@ -997,18 +1045,34 @@
         }
       }
     },
+    "For you that's %@." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para você: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ti: %@."
+          }
+        }
+      }
+    },
     "Free keeps up to 5." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La versión gratis guarda hasta 5."
+            "value" : "La versión gratuita permite hasta 5."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O grátis guarda até 5."
+            "value" : "Na versão grátis, até 5."
           }
         }
       }
@@ -1018,13 +1082,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La versión gratis admite hasta 5 ciudades. Desbloquea Pro para ciudades ilimitadas y más."
+            "value" : "La versión gratuita permite hasta 5 ciudades. Desbloquea Pro para ciudades ilimitadas y más."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O grátis aceita até 5 cidades. Desbloqueie o Pro para cidades ilimitadas e mais."
+            "value" : "A versão grátis permite até 5 cidades. Desbloqueie o Pro para cidades ilimitadas e mais."
           }
         }
       }
@@ -1223,6 +1287,22 @@
         }
       }
     },
+    "In whose time?" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No horário de quem?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿En la hora de quién?"
+          }
+        }
+      }
+    },
     "Include weekends" : {
       "localizations" : {
         "es" : {
@@ -1260,13 +1340,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son las %1$@ en %2$@, su jornada está empezando."
+            "value" : "%2$@, %1$@: empieza su jornada."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "São %1$@ em %2$@, o expediente está começando."
+            "value" : "%2$@, %1$@: o expediente está começando."
           }
         }
       }
@@ -1440,13 +1520,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los nombres y emoji son parte de Pro."
+            "value" : "Los nombres y los emojis forman parte de Pro."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nomes e emoji fazem parte do Pro."
+            "value" : "Nomes e emojis fazem parte do Pro."
           }
         }
       }
@@ -1456,13 +1536,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nombres, emoji y grupos"
+            "value" : "Nombres, emojis y grupos"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nomes, emoji e grupos"
+            "value" : "Nomes, emojis e grupos"
           }
         }
       }
@@ -1709,6 +1789,22 @@
         }
       }
     },
+    "OK" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
     "Off work" : {
       "localizations" : {
         "es" : {
@@ -1753,6 +1849,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre o Pro"
+          }
+        }
+      }
+    },
+    "Opens details" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre os detalhes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre los detalles"
           }
         }
       }
@@ -1833,6 +1945,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Personalize suas pessoas e lugares com o Pro."
+          }
+        }
+      }
+    },
+    "Pick a time" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher horário"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir hora"
           }
         }
       }
@@ -2157,12 +2285,28 @@
         }
       }
     },
+    "Searching…" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando…"
+          }
+        }
+      }
+    },
     "See Ana, not São Paulo. Filter by Work or Family." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ve a Ana, no São Paulo. Filtra por Trabajo o Familia."
+            "value" : "Mira a Ana, no a São Paulo. Filtra por Trabajo o Familia."
           }
         },
         "pt-BR" : {
@@ -2201,6 +2345,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compartilhar horário"
+          }
+        }
+      }
+    },
+    "Show everyone" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver todos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver a todos"
           }
         }
       }
@@ -2290,7 +2450,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empezar vacío"
+            "value" : "Empezar desde cero"
           }
         },
         "pt-BR" : {
@@ -2496,6 +2656,22 @@
         }
       }
     },
+    "São Paulo" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "São Paulo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "São Paulo"
+          }
+        }
+      }
+    },
     "Thanks for supporting Timezone Easy. Everything is unlocked." : {
       "localizations" : {
         "es" : {
@@ -2540,6 +2716,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tema"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora"
           }
         }
       }
@@ -2893,6 +3085,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fines de semana libres"
+          }
+        }
+      }
+    },
+    "When" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuándo"
           }
         }
       }

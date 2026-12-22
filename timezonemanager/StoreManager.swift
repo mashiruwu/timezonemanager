@@ -11,6 +11,20 @@ class StoreManager: ObservableObject {
     @Published var purchaseError: String? = nil
     @Published var restoreMessage: String? = nil
     @Published private(set) var isLoadingProducts: Bool = false
+    /// False until the first entitlement check finishes.
+    @Published private(set) var entitlementsChecked: Bool = false
+
+    private static let proHintKey = "proHint"
+
+    /// Hides ads (and the ad consent form) for a Pro user during the moment before
+    /// StoreKit answers at launch. Never unlocks features: those wait for `isPro`.
+    var showsAds: Bool {
+        if isPro { return false }
+        if !entitlementsChecked && UserDefaults.standard.bool(forKey: Self.proHintKey) { return false }
+        return true
+    }
+
+    static var launchProHint: Bool { UserDefaults.standard.bool(forKey: proHintKey) }
     
     private let entitlementID = "pro_lifetime"
     
@@ -92,11 +106,23 @@ class StoreManager: ObservableObject {
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result else { continue }
             if transaction.productID == proProductID {
-                isPro = true
+                setPro(true)
                 return
             }
         }
-        isPro = false
+        setPro(false)
+    }
+
+    private func setPro(_ value: Bool) {
+        isPro = value
+        entitlementsChecked = true
+        UserDefaults.standard.set(value, forKey: Self.proHintKey)
+    }
+
+    /// Clears old purchase messages so they don't greet the next paywall.
+    func clearMessages() {
+        purchaseError = nil
+        restoreMessage = nil
     }
     
     nonisolated private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {

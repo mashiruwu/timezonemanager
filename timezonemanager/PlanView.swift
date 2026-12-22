@@ -6,6 +6,7 @@ struct PlanView: View {
     @EnvironmentObject private var appData: AppDataStore
     @EnvironmentObject private var holidayManager: HolidayManager
     @State private var showBestTimeSheet: Bool = false
+    @State private var showPickTime: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -25,7 +26,7 @@ struct PlanView: View {
                     .padding(.horizontal, TZDesign.Spacing.screen)
                     .padding(.vertical, TZDesign.Spacing.s)
 
-                if !storeManager.hasAccess(to: .removeAds) && AdMobConfig.isConfigured {
+                if storeManager.showsAds && AdMobConfig.isConfigured {
                     AdBannerView()
                 }
             }
@@ -36,6 +37,18 @@ struct PlanView: View {
                 case .plan: viewModel.timeOffset = 3 * 3600
                 case .bestTime: showBestTimeSheet = true
                 default: break
+                }
+            }
+            .sheet(isPresented: $showPickTime) {
+                PickTimeSheet(
+                    now: viewModel.tick,
+                    start: viewModel.displayNow,
+                    baseTimeZone: viewModel.baseTimeZone,
+                    cities: appData.cities
+                ) { date in
+                    withAnimation(TZDesign.Motion.standard) {
+                        viewModel.timeOffset = date.timeIntervalSince(viewModel.tick)
+                    }
                 }
             }
             .sheet(isPresented: $showBestTimeSheet) {
@@ -52,10 +65,11 @@ struct PlanView: View {
 
     static let maxPreviewOffset: TimeInterval = 48 * 3600
 
-    /// "Now", "+30m", "+3h", "+3h 30m", "+1 day", "+1 day 2h"
+    /// "Now", "+30m", "+3h", "+3h 30m", "+1 day", "+1 day 2h", "−2h" (a picked time can be in the past)
     static func offsetLabel(for offset: TimeInterval) -> String {
-        let totalMinutes = Int((offset / 60).rounded())
-        guard totalMinutes > 0 else { return String(localized: "Now") }
+        let signedMinutes = Int((offset / 60).rounded())
+        guard signedMinutes != 0 else { return String(localized: "Now") }
+        let totalMinutes = abs(signedMinutes)
         let days = totalMinutes / (24 * 60)
         let hours = (totalMinutes % (24 * 60)) / 60
         let minutes = totalMinutes % 60
@@ -63,7 +77,7 @@ struct PlanView: View {
         if days > 0 { parts.append(days == 1 ? String(localized: "1 day") : String(localized: "\(days) days")) }
         if hours > 0 { parts.append(String(localized: "\(hours)h")) }
         if minutes > 0 { parts.append(String(localized: "\(minutes)m")) }
-        return "+" + parts.joined(separator: " ")
+        return (signedMinutes > 0 ? "+" : "−") + parts.joined(separator: " ")
     }
 
     private var scrubberSection: some View {
@@ -93,14 +107,14 @@ struct PlanView: View {
                 Slider(value: clampedOffset, in: 0...Self.maxPreviewOffset, step: 1800)
                     .tint(TZDesign.Colors.primary)
                     .accessibilityLabel("Preview time")
-                    .accessibilityValue(Self.offsetLabel(for: viewModel.timeOffset))
+                    .accessibilityValue("\(Self.offsetLabel(for: viewModel.timeOffset)), \(TimeFormatterService.shared.suggestionTitleString(from: viewModel.displayNow, in: viewModel.baseTimeZone))")
 
                 HStack {
-                    ForEach(["Now", "+12h", "+24h", "+36h", "+48h"], id: \.self) { mark in
-                        Text(mark)
+                    ForEach([0, 12, 24, 36, 48], id: \.self) { hours in
+                        Text(verbatim: hours == 0 ? String(localized: "Now") : "+" + String(localized: "\(hours)h"))
                             .font(TZDesign.Typography.caption)
                             .foregroundStyle(TZDesign.Colors.labelTertiary)
-                        if mark != "+48h" { Spacer(minLength: 0) }
+                        if hours != 48 { Spacer(minLength: 0) }
                     }
                 }
                 .accessibilityHidden(true)
@@ -108,6 +122,9 @@ struct PlanView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: TZDesign.Spacing.xs) {
+                        TZPill(title: "Pick a time", systemImage: "clock", isSelected: false) {
+                        showPickTime = true
+                    }
                     ForEach(Self.quickOffsets, id: \.1) { item in
                         TZPill(title: item.0, isSelected: viewModel.timeOffset == item.1) {
                             withAnimation(TZDesign.Motion.standard) { viewModel.timeOffset = item.1 }
@@ -118,6 +135,17 @@ struct PlanView: View {
             }
             // Let the pills scroll to the card's edges instead of being cut at the padding.
             .padding(.horizontal, -TZDesign.Spacing.m)
+
+            if viewModel.isPreviewingTime && !appData.cities.isEmpty {
+                ShareLink(item: Self.shareText(at: viewModel.displayNow, baseCityName: viewModel.baseCityName,
+                                               baseTimeZone: viewModel.baseTimeZone, cities: appData.cities)) {
+                    Label("Share this time", systemImage: "square.and.arrow.up")
+                        .font(TZDesign.Typography.subheadlineBold)
+                        .foregroundStyle(TZDesign.Colors.primary)
+                        .frame(maxWidth: .infinity, minHeight: TZDesign.Spacing.minTap)
+                }
+                .transition(.opacity)
+            }
         }
         .tzCard()
     }

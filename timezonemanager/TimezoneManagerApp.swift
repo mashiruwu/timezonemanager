@@ -26,11 +26,12 @@ struct TimezoneManagerApp: App {
             ContentView()
                 .environmentObject(storeManager)
                 .onAppear {
-                    guard AdMobConfig.isConfigured else { return }
+                    // Pro users never see ads, so skip the consent form and the ads SDK.
+                    guard AdMobConfig.isConfigured, !StoreManager.launchProHint else { return }
                     AdConsentManager.shared.gatherConsent()
                 }
                 .onReceive(AdConsentManager.shared.$canRequestAds) { canRequestAds in
-                    if AdMobConfig.isConfigured && canRequestAds {
+                    if AdMobConfig.isConfigured && canRequestAds && !StoreManager.launchProHint {
                         MobileAds.shared.start(completionHandler: nil)
                     }
                 }
