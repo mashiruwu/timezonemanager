@@ -3,7 +3,7 @@ import Combine
 
 @MainActor
 class TimezoneViewModel: ObservableObject {
-    @Published var tick: Date = Date()
+    @Published var tick: Date = AppClock.now()
     @Published var timeOffset: TimeInterval = 0
 
     private var timerCancellable: AnyCancellable?
@@ -31,13 +31,13 @@ class TimezoneViewModel: ObservableObject {
 
     private func startTimer() {
         timerCancellable?.cancel()
-        tick = Date()
+        tick = AppClock.now()
 
         let interval: TimeInterval = UserDefaults.standard.bool(forKey: "showSeconds") ? 1 : 60
         timerCancellable = Timer.publish(every: interval, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
-                self?.tick = Date()
+                self?.tick = AppClock.now()
             }
     }
 

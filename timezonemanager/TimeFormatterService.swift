@@ -32,13 +32,21 @@ class TimeFormatterService {
         return string(from: date, in: timeZone, format: format)
     }
 
+    /// "Tue, 22 Dec 2026" in the user's language.
     func dateString(from date: Date, in timeZone: TimeZone) -> String {
-        string(from: date, in: timeZone, format: "EEE, dd MMM yyyy")
+        localizedString(from: date, in: timeZone, template: "EEEdMMMyyyy")
     }
 
+    /// "Tue, 22 Dec 10:00 AM" in the user's language; the time follows the 12/24h setting.
     func suggestionTitleString(from date: Date, in timeZone: TimeZone) -> String {
-        let format = is24HourFormat ? "EEE, dd MMM HH:mm" : "EEE, dd MMM h:mm a"
-        return string(from: date, in: timeZone, format: format)
+        let day = localizedString(from: date, in: timeZone, template: "EEEdMMM")
+        let time = string(from: date, in: timeZone, format: is24HourFormat ? "HH:mm" : "h:mm a")
+        return "\(day) \(time)"
+    }
+
+    /// Whether the user's region writes times as 24h (used until they choose in Settings).
+    static var localePrefers24Hour: Bool {
+        !(DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "").contains("a")
     }
 
     func gmtOffsetString(timeZone: TimeZone, at date: Date) -> String {
@@ -75,10 +83,10 @@ class TimeFormatterService {
         let components = utcCal.dateComponents([.day], from: bDate, to: tDate)
 
         if let day = components.day {
-            if day == 1 { return "Tomorrow" }
-            if day == -1 { return "Yesterday" }
-            if day > 1 { return "+\(day) days" }
-            if day < -1 { return "\(day) days" }
+            if day == 1 { return String(localized: "Tomorrow") }
+            if day == -1 { return String(localized: "Yesterday") }
+            if day > 1 { return String(localized: "+\(day) days") }
+            if day < -1 { return String(localized: "\(day) days") }
         }
         return nil
     }
@@ -89,11 +97,11 @@ class TimeFormatterService {
         let diffMinutes = (targetOffset - baseOffset) / 60
 
         if diffMinutes > 0 {
-            return "\(formattedHourDifference(minutes: diffMinutes)) ahead"
+            return String(localized: "\(formattedHourDifference(minutes: diffMinutes)) ahead")
         } else if diffMinutes < 0 {
-            return "\(formattedHourDifference(minutes: abs(diffMinutes))) behind"
+            return String(localized: "\(formattedHourDifference(minutes: abs(diffMinutes))) behind")
         } else {
-            return "Same time as you"
+            return String(localized: "Same time as you")
         }
     }
 
@@ -104,12 +112,12 @@ class TimeFormatterService {
             case .available(let until):
                 let hoursLeft = until.timeIntervalSince(date) / 3600
                 if hoursLeft > 23 {
-                    return ("Available all day", "green")
+                    return (String(localized: "Available all day"), "green")
                 } else if hoursLeft > 1 {
-                    return ("Available for another \(Int(hoursLeft))h", "green")
+                    return (String(localized: "Working · \(Int(hoursLeft))h left"), "green")
                 } else {
                     let minsLeft = Int(until.timeIntervalSince(date) / 60)
-                    return ("Available for \(minsLeft) min", "green")
+                    return (String(localized: "Working · \(minsLeft) min left"), "green")
                 }
             case .startsSoon(let at):
                 let hoursLeft = at.timeIntervalSince(date) / 3600
@@ -117,18 +125,18 @@ class TimeFormatterService {
                     let h = Int(hoursLeft)
                     let m = Int((hoursLeft - Double(h)) * 60)
                     if m > 0 {
-                        return ("Starts work in \(h)h \(m)m", "orange")
+                        return (String(localized: "Starts in \(h)h \(m)m"), "orange")
                     } else {
-                        return ("Starts work in \(h)h", "orange")
+                        return (String(localized: "Starts in \(h)h"), "orange")
                     }
                 } else {
                     let minsLeft = Int(at.timeIntervalSince(date) / 60)
-                    return ("Starts work in \(minsLeft) min", "orange")
+                    return (String(localized: "Starts in \(minsLeft) min"), "orange")
                 }
             case .outsideWorkingHours:
-                return ("Outside working hours", "blue")
+                return (String(localized: "Off work"), "blue")
             case .likelySleeping:
-                return ("Likely sleeping", "red")
+                return (String(localized: "Sleeping"), "red")
             }
         }
         var cal = Calendar(identifier: .gregorian)
@@ -138,20 +146,20 @@ class TimeFormatterService {
         let start = workStartHour
         let end = workEndHour
         if start == end {
-            return ("Available all day • Message or Call", "green")
+            return (String(localized: "Available all day"), "green")
         }
 
         let personalEnd = (end + 4) % 24
         let earlyStart = (start - 4 + 24) % 24
 
         if isInRange(hour, from: start, to: end) {
-            return ("Good work time • Message or Call", "green")
+            return (String(localized: "Working"), "green")
         } else if isInRange(hour, from: end, to: personalEnd) {
-            return ("Personal time • Message okay", "blue")
+            return (String(localized: "Free time"), "blue")
         } else if isInRange(hour, from: earlyStart, to: start) {
-            return ("Early morning • Avoid calling", "orange")
+            return (String(localized: "Early morning"), "orange")
         } else {
-            return ("Likely sleeping • Avoid", "red")
+            return (String(localized: "Sleeping"), "red")
         }
     }
 
@@ -169,6 +177,17 @@ class TimeFormatterService {
         return formatter.string(from: date)
     }
 
+    private func localizedString(from date: Date, in timeZone: TimeZone, template: String) -> String {
+        let key = "\(timeZone.identifier)|t:\(template)|\(Locale.current.identifier)"
+        if let formatter = formatterCache[key] { return formatter.string(from: date) }
+        let formatter = DateFormatter()
+        formatter.locale = .current
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        formatterCache[key] = formatter
+        return formatter.string(from: date)
+    }
+
     private func isInRange(_ hour: Int, from: Int, to: Int) -> Bool {
         if from <= to {
             return hour >= from && hour < to
@@ -182,11 +201,11 @@ class TimeFormatterService {
         let remainingMinutes = minutes % 60
 
         if remainingMinutes == 0 {
-            return hours == 1 ? "1 hour" : "\(hours) hours"
+            return String(localized: "\(hours)h")
         }
 
         if hours == 0 {
-            return "\(remainingMinutes) minutes"
+            return String(localized: "\(remainingMinutes) min")
         }
 
         return "\(hours)h \(remainingMinutes)m"

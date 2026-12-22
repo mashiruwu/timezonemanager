@@ -1,0 +1,35 @@
+{
+  "en": {
+    "locale": "en_US",
+    "headlines": {
+      "world": ["Everyone's time", "at a glance"],
+      "bestTime": ["Find a meeting time", "that works for all"],
+      "plan": ["Slide to see", "their time later"],
+      "addCity": ["Add anyone,", "anywhere"],
+      "world-dark": ["Day or night,", "always in sync"]
+    },
+    "chips": { "now": "Now", "later": "+3h", "best": "Top pick", "time": "11:00 AM" }
+  },
+  "pt-BR": {
+    "locale": "pt_BR",
+    "headlines": {
+      "world": ["O horário de todos", "num relance"],
+      "bestTime": ["Ache um horário", "bom pra todo mundo"],
+      "plan": ["Arraste e veja", "o horário depois"],
+      "addCity": ["Qualquer pessoa,", "em qualquer lugar"],
+      "world-dark": ["De dia ou de noite,", "sempre em sintonia"]
+    },
+    "chips": { "now": "Agora", "later": "+3h", "best": "Melhor opção", "time": "11:00" }
+  },
+  "es": {
+    "locale": "es_ES",
+    "headlines": {
+      "world": ["La hora de todos", "de un vistazo"],
+      "bestTime": ["Encuentra una hora", "que sirva a todos"],
+      "plan": ["Desliza y mira", "su hora más tarde"],
+      "addCity": ["Añade a cualquiera,", "en cualquier lugar"],
+      "world-dark": ["De día o de noche,", "siempre en sintonía"]
+    },
+    "chips": { "now": "Ahora", "later": "+3 h", "best": "Mejor opción", "time": "11:00" }
+  }
+}

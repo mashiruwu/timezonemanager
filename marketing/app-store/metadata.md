@@ -1,0 +1,136 @@
+# App Store text, version 1.2
+
+Paste each block into App Store Connect for its language. Subtitles stay under 30 characters, keywords under 100.
+
+## English (U.S.)
+
+**Subtitle:** World clock for your people
+
+**Keywords:** time zone,world clock,meeting planner,timezone converter,remote team,clock,utc,gmt,friends,travel
+
+**What's New**
+
+```
+A fresh new look!
+• Cleaner cards: see who's working or sleeping at a glance
+• Plan: slide up to 48 hours ahead
+• Best meeting time now shows who's in and who's asleep
+• New onboarding with sample people to try it out
+• Now in Portuguese and Spanish
+• Bug fixes and smoother ads
+```
+
+**Description**
+
+```
+Know what time it is for the people you talk to, before you message or call.
+
+Timezone Easy shows your friends, family, clients and teammates with their local time and whether it's a good moment to reach them: working, free time, early morning or sleeping.
+
+PLAN WITHOUT THE MATH
+Slide forward up to 48 hours to see everyone's time later, or let the app find the best meeting time inside everyone's working hours. Share it in one tap.
+
+MADE FOR PEOPLE, NOT JUST CITIES
+Add a city in seconds. With Pro, give it a name and emoji, so you see "Ana", not "São Paulo".
+
+PRO, ONE PURCHASE
+• Unlimited people and places (free keeps up to 5)
+• Names, emoji and groups like Work or Family
+• Live availability: "Working · 3h left"
+• Start-of-work alerts
+• Holiday hints on meeting suggestions
+• No ads
+One purchase, yours forever. No subscription.
+```
+
+## Portuguese (Brazil)
+
+**Subtitle:** Relógio mundial das pessoas
+
+**Keywords:** fuso horário,relógio mundial,reunião,conversor de fuso,horário,equipe remota,utc,gmt,viagem
+
+**What's New**
+
+```
+Visual novo!
+• Cards mais limpos: veja quem está trabalhando ou dormindo num relance
+• Planejar: arraste até 48 horas à frente
+• O melhor horário agora mostra quem pode e quem está dormindo
+• Novo onboarding com pessoas de exemplo pra testar
+• Agora em português e espanhol
+• Correções e anúncios mais leves
+```
+
+**Description**
+
+```
+Saiba que horas são para as pessoas com quem você fala, antes de mandar mensagem ou ligar.
+
+O Timezone Easy mostra seus amigos, família, clientes e colegas com a hora local e se é um bom momento para chamar: trabalhando, tempo livre, madrugada ou dormindo.
+
+PLANEJE SEM FAZER CONTA
+Arraste até 48 horas à frente para ver o horário de todos mais tarde, ou deixe o app encontrar o melhor horário de reunião dentro do expediente de todo mundo. Compartilhe com um toque.
+
+FEITO PARA PESSOAS, NÃO SÓ CIDADES
+Adicione uma cidade em segundos. Com o Pro, dê um nome e um emoji, e veja "Ana" em vez de "São Paulo".
+
+PRO, UMA COMPRA SÓ
+• Pessoas e lugares ilimitados (o grátis guarda até 5)
+• Nomes, emoji e grupos como Trabalho ou Família
+• Disponibilidade ao vivo: "Trabalhando · faltam 3h"
+• Aviso de início do expediente
+• Feriados nas sugestões de reunião
+• Sem anúncios
+Uma compra, seu para sempre. Sem assinatura.
+```
+
+## Spanish (Spain and Mexico)
+
+**Subtitle:** Reloj mundial de tu gente
+
+**Keywords:** zona horaria,reloj mundial,reuniones,conversor de hora,horario,equipo remoto,utc,gmt,viaje,amigos
+
+**What's New**
+
+```
+¡Nuevo diseño!
+• Tarjetas más limpias: ve quién trabaja o duerme de un vistazo
+• Planificar: desliza hasta 48 horas adelante
+• El mejor horario ahora muestra quién puede y quién duerme
+• Nueva bienvenida con personas de ejemplo para probar
+• Ahora en portugués y español
+• Correcciones y anuncios más fluidos
+```
+
+**Description**
+
+```
+Conoce la hora de las personas con las que hablas antes de escribir o llamar.
+
+Timezone Easy muestra a tus amigos, familia, clientes y compañeros con su hora local y si es buen momento para contactarlos: trabajando, tiempo libre, madrugada o durmiendo.
+
+PLANIFICA SIN HACER CUENTAS
+Desliza hasta 48 horas adelante para ver la hora de todos más tarde, o deja que la app encuentre el mejor horario de reunión dentro de la jornada de todos. Compártelo con un toque.
+
+HECHO PARA PERSONAS, NO SOLO CIUDADES
+Añade una ciudad en segundos. Con Pro, ponle nombre y emoji, y verás "Ana" en lugar de "São Paulo".
+
+PRO, UN SOLO PAGO
+• Personas y lugares ilimitados (la versión gratis guarda hasta 5)
+• Nombres, emoji y grupos como Trabajo o Familia
+• Disponibilidad en vivo: "Trabajando · quedan 3 h"
+• Aviso de inicio de jornada
+• Festivos en las sugerencias de reunión
+• Sin anuncios
+Un solo pago, tuyo para siempre. Sin suscripción.
+```
+
+## Screenshots
+
+iPhone 6.9" (1320 x 2868), five per language, in `screenshots/<language>/` in upload order. The app is iPhone only, so no iPad set is needed.
+
+To redo them after a design change:
+
+1. Build Debug for the simulator.
+2. `./capture.sh <iPhone 17 Pro Max simulator> <path to timezonemanager.app> <photos dir>` (uses the Debug-only launch arguments `-screenshotTime`, `-screenshotScene` and `-screenshotSamples`; ads are off in that mode).
+3. `./compose.sh <photos dir> screenshots`

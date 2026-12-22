@@ -10,6 +10,7 @@ class StoreManager: ObservableObject {
     @Published var isPurchasing: Bool = false
     @Published var purchaseError: String? = nil
     @Published var restoreMessage: String? = nil
+    @Published private(set) var isLoadingProducts: Bool = false
     
     private let entitlementID = "pro_lifetime"
     
@@ -53,6 +54,8 @@ class StoreManager: ObservableObject {
     }
     
     func requestProducts() async {
+        isLoadingProducts = true
+        defer { isLoadingProducts = false }
         do {
             products = try await Product.products(for: [proProductID])
         } catch {
@@ -74,14 +77,14 @@ class StoreManager: ObservableObject {
                 await updatePurchasedStatus()
                 await transaction.finish()
             case .userCancelled:
-                purchaseError = "Purchase was cancelled."
+                break
             case .pending:
-                purchaseError = "Purchase is pending approval."
+                restoreMessage = String(localized: "Purchase is waiting for approval.")
             @unknown default:
-                purchaseError = "An unknown error occurred during purchase."
+                purchaseError = String(localized: "The purchase could not be completed. Please try again.")
             }
         } catch {
-            purchaseError = "The purchase could not be completed at this time."
+            purchaseError = String(localized: "The purchase could not be completed. Please try again.")
         }
     }
     
@@ -113,15 +116,14 @@ class StoreManager: ObservableObject {
         
         do {
             try await AppStore.sync()
-            let wasPro = isPro
             await updatePurchasedStatus()
             if isPro {
-                restoreMessage = "Purchases restored successfully!"
+                restoreMessage = String(localized: "Purchase restored.")
             } else {
-                purchaseError = "No previous Pro purchase found for this Apple ID."
+                purchaseError = String(localized: "No Pro purchase found for this Apple Account.")
             }
         } catch {
-            purchaseError = "Could not connect to the App Store to restore purchases."
+            purchaseError = String(localized: "Couldn't reach the App Store. Check your connection and try again.")
         }
     }
 }

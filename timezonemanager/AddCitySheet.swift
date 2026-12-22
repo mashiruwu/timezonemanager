@@ -8,7 +8,7 @@ public struct AddCitySheet: View {
     let onSelect: (City) -> Void
     @Environment(\.dismiss) private var dismiss
     @StateObject private var searchModel = PlaceSearchModel()
-    @State private var now: Date = Date()
+    @State private var now: Date = AppClock.now()
     @State private var searchText: String = ""
 
     @EnvironmentObject private var storeManager: StoreManager
@@ -32,7 +32,7 @@ public struct AddCitySheet: View {
             searchModel.searchText = newValue
         }
         .onReceive(Timer.publish(every: UserDefaults.standard.bool(forKey: "showSeconds") ? 1 : 60, on: .main, in: .common).autoconnect()) { _ in
-            now = Date()
+            now = AppClock.now()
         }
     }
 
@@ -273,7 +273,7 @@ private struct FlowChips: View {
         let columns = [GridItem(.adaptive(minimum: 96), spacing: TZDesign.Spacing.xs)]
         LazyVGrid(columns: columns, spacing: TZDesign.Spacing.xs) {
             ForEach(items, id: \.self) { item in
-                TZPill(title: item, isSelected: false) { onTap(item) }
+                TZPill(title: LocalizedStringKey(item), isSelected: false) { onTap(item) }
             }
         }
     }
@@ -293,9 +293,9 @@ private enum PlaceResolutionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingPlace:
-            return "Could not find that place."
+            return String(localized: "Could not find that place.")
         case .missingTimeZone:
-            return "Timezone information is not available for that place."
+            return String(localized: "Timezone information is not available for that place.")
         }
     }
 }

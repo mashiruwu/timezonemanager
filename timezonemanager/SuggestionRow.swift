@@ -53,7 +53,7 @@ struct SuggestionRow: View {
                         .foregroundStyle(TZDesign.Colors.labelTertiary)
                 }
                 Spacer()
-                Text(suggestion.matchQuality)
+                Text(LocalizedStringKey(suggestion.matchQuality))
                     .font(TZDesign.Typography.caption)
                     .foregroundStyle(qualityColor)
                     .padding(.horizontal, 10)
@@ -68,7 +68,7 @@ struct SuggestionRow: View {
                         Image(systemName: inWork ? "checkmark.circle.fill" : "moon.zzz.fill")
                             .foregroundStyle(inWork ? TZDesign.Colors.success : TZDesign.Colors.warning)
                             .font(.system(size: 14))
-                        Text(p.id == "base" ? "You" : (p.city?.personName ?? p.name))
+                        Text(p.id == "base" ? String(localized: "You") : (p.city?.personName ?? p.name))
                             .font(p.id == "base" ? TZDesign.Typography.subheadlineBold : TZDesign.Typography.subheadline)
                             .foregroundStyle(TZDesign.Colors.label)
                             .lineLimit(1)
@@ -127,13 +127,13 @@ struct SuggestionRow: View {
     }
     
     private func generateShareText() -> String {
-        var text = "Suggested time:\n\n"
+        var text = String(localized: "Suggested time:") + "\n\n"
         for p in participants {
             let label = p.city?.personName ?? p.name
             let timeStr = TimeFormatterService.shared.suggestionTitleString(from: suggestion.start, in: p.tz)
             text += "\(label): \(timeStr)\n"
         }
-        text += "\nPlanned with Timezone Easy"
+        text += "\n" + String(localized: "Planned with Timezone Easy")
         return text
     }
 

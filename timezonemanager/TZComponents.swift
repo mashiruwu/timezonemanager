@@ -37,7 +37,7 @@ struct TZSecondaryButtonStyle: ButtonStyle {
 /// Round icon button (e.g. "add city").
 struct TZIconButton: View {
     let systemImage: String
-    let accessibilityLabel: String
+    let accessibilityLabel: LocalizedStringKey
     let action: () -> Void
 
     var body: some View {
@@ -97,12 +97,13 @@ private struct TZEntrance: ViewModifier {
 // MARK: - Headers
 
 struct TZSectionHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     var trailing: AnyView? = nil
 
     var body: some View {
         HStack(alignment: .center) {
-            Text(title.uppercased())
+            Text(title)
+                .textCase(.uppercase)
                 .font(TZDesign.Typography.sectionCaption)
                 .foregroundStyle(TZDesign.Colors.labelTertiary)
                 .tracking(0.6)
@@ -114,8 +115,8 @@ struct TZSectionHeader: View {
 }
 
 struct TZScreenHeader: View {
-    let title: String
-    var subtitle: String? = nil
+    let title: LocalizedStringKey
+    var subtitle: LocalizedStringKey? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: TZDesign.Spacing.xxs) {
@@ -136,7 +137,7 @@ struct TZScreenHeader: View {
 // MARK: - Pills
 
 struct TZPill: View {
-    let title: String
+    let title: LocalizedStringKey
     var emoji: String? = nil
     var systemImage: String? = nil
     let isSelected: Bool
@@ -180,11 +181,11 @@ struct TZProBadge: View {
 
 /// Loading / empty / error state: artwork, a short message and at most two actions.
 struct TZStateView<Artwork: View>: View {
-    let title: String
-    let message: String
-    var primaryTitle: String? = nil
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
+    var primaryTitle: LocalizedStringKey? = nil
     var primaryAction: (() -> Void)? = nil
-    var secondaryTitle: String? = nil
+    var secondaryTitle: LocalizedStringKey? = nil
     var secondaryAction: (() -> Void)? = nil
     @ViewBuilder let artwork: () -> Artwork
 
@@ -254,7 +255,7 @@ struct TZPlaceHeader: View {
     let subtitle: String
     let timeZone: TimeZone?
     let tintID: String
-    var now: Date = Date()
+    var now: Date = AppClock.now()
 
     @AppStorage("workStartHour") private var workStartHour: Int = 9
     @AppStorage("workEndHour") private var workEndHour: Int = 18
@@ -269,10 +270,10 @@ struct TZPlaceHeader: View {
                                 in: RoundedRectangle(cornerRadius: TZDesign.Radius.tile, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+                    Text(verbatim: title)
                         .font(TZDesign.Typography.headline)
                         .foregroundStyle(TZDesign.Colors.label)
-                    Text(subtitle)
+                    Text(verbatim: subtitle)
                         .font(TZDesign.Typography.footnote)
                         .foregroundStyle(TZDesign.Colors.labelSecondary)
                 }
@@ -294,7 +295,7 @@ struct TZPlaceHeader: View {
 
 /// A Pro-only option shown to free users: tapping it opens the paywall.
 struct TZLockedRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let tint: Color
     let action: () -> Void
@@ -328,8 +329,8 @@ struct TZCheckRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: TZDesign.Spacing.s) {
-                Text(leading)
-                Text(title)
+                Text(verbatim: leading)
+                Text(verbatim: title)
                     .foregroundStyle(TZDesign.Colors.label)
                 Spacer()
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
@@ -346,7 +347,7 @@ struct TZCheckRow: View {
 
 /// Text field inside a card-like row with a leading icon.
 struct TZFieldRow: View {
-    let placeholder: String
+    let placeholder: LocalizedStringKey
     @Binding var text: String
     let systemImage: String
     let tint: Color

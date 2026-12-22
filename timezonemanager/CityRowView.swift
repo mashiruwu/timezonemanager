@@ -50,7 +50,7 @@ struct CityRowView: View {
 
                     HStack(spacing: 6) {
                         Circle().fill(statusColor).frame(width: 7, height: 7)
-                        Text(Self.shortStatus(displayHoliday ?? contactStatus.text))
+                        Text(verbatim: displayHoliday ?? contactStatus.text)
                             .foregroundStyle(displayHoliday == nil ? statusColor : TZDesign.Colors.info)
                             .layoutPriority(1)
                         if hasPerson {
@@ -86,18 +86,6 @@ struct CityRowView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(contactStatus.text)
-    }
-
-    /// "Likely sleeping • Avoid" → "Likely sleeping" (the advice is implied by the colour).
-    static func shortStatus(_ text: String) -> String {
-        let head = text.components(separatedBy: " • ").first ?? text
-        switch head {
-        case "Likely sleeping": return "Sleeping"
-        case "Good work time": return "Working"
-        case "Outside working hours": return "Off work"
-        case "Personal time": return "Free time"
-        default: return head
-        }
     }
 
     /// "+3h", "−2h", "+5h 30m"; nil when it's the same time.

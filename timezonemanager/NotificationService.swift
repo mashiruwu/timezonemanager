@@ -36,10 +36,10 @@ class NotificationService {
         
         let content = UNMutableNotificationContent()
         let name = city.personName ?? city.name
-        content.title = "\(name) is available now"
+        content.title = String(localized: "\(name) is starting work")
         
         let formattedHour = workStartHour == 0 ? "12:00 AM" : (workStartHour == 12 ? "12:00 PM" : (workStartHour > 12 ? "\(workStartHour - 12):00 PM" : "\(workStartHour):00 AM"))
-        content.body = "It's \(formattedHour) in \(city.name), so their workday is starting."
+        content.body = String(localized: "It's \(formattedHour) in \(city.name), so their workday is starting.")
         content.sound = .default
         
         guard let tz = TimeZone(identifier: city.timeZoneId) else { return }

@@ -25,12 +25,19 @@ struct PlanView: View {
                     .padding(.horizontal, TZDesign.Spacing.screen)
                     .padding(.vertical, TZDesign.Spacing.s)
 
-                if !storeManager.hasAccess(to: .removeAds) {
+                if !storeManager.hasAccess(to: .removeAds) && AdMobConfig.isConfigured {
                     AdBannerView()
                 }
             }
             .background(TZDesign.Colors.background.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                switch ScreenshotScene.current {
+                case .plan: viewModel.timeOffset = 3 * 3600
+                case .bestTime: showBestTimeSheet = true
+                default: break
+                }
+            }
             .sheet(isPresented: $showBestTimeSheet) {
                 BestTimeSheet(
                     now: viewModel.displayNow,
@@ -48,12 +55,12 @@ struct PlanView: View {
     /// "Now", "+30m", "+3h", "+3h 30m", "+1 day", "+1 day 2h"
     static func offsetLabel(for offset: TimeInterval) -> String {
         let totalMinutes = Int((offset / 60).rounded())
-        guard totalMinutes > 0 else { return "Now" }
+        guard totalMinutes > 0 else { return String(localized: "Now") }
         let days = totalMinutes / (24 * 60)
         let hours = (totalMinutes % (24 * 60)) / 60
         let minutes = totalMinutes % 60
         var parts: [String] = []
-        if days > 0 { parts.append(days == 1 ? "1 day" : "\(days) days") }
+        if days > 0 { parts.append(days == 1 ? String(localized: "1 day") : String(localized: "\(days) days")) }
         if hours > 0 { parts.append("\(hours)h") }
         if minutes > 0 { parts.append("\(minutes)m") }
         return "+" + parts.joined(separator: " ")
@@ -115,7 +122,7 @@ struct PlanView: View {
         .tzCard()
     }
 
-    static let quickOffsets: [(String, TimeInterval)] = [
+    static let quickOffsets: [(LocalizedStringKey, TimeInterval)] = [
         ("Now", 0), ("+1h", 3600), ("+3h", 10800), ("+6h", 21600), ("+12h", 43200), ("Tomorrow", 86400)
     ]
 

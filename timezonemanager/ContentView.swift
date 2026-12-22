@@ -7,6 +7,7 @@ struct ContentView: View {
     @EnvironmentObject private var storeManager: StoreManager
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding: Bool = false
     @AppStorage("themePreference") private var themePreference: ThemePreference = .system
+    @State private var selectedTab: Int = [.plan, .bestTime].contains(ScreenshotScene.current) ? 1 : 0
 
     var body: some View {
         Group {
@@ -15,21 +16,27 @@ struct ContentView: View {
                     appData.loadSampleCities()
                 }
             } else {
-                TabView {
+                TabView(selection: $selectedTab) {
                     WorldView(viewModel: viewModel)
                         .tabItem {
                             Label("World", systemImage: "globe")
                         }
+                        .tag(0)
                     
                     PlanView(viewModel: viewModel)
                         .tabItem {
                             Label("Plan", systemImage: "calendar.badge.clock")
                         }
+                        .tag(1)
                     
                     SettingsView()
                         .tabItem {
                             Label("Settings", systemImage: "gear")
                         }
+                        .tag(2)
+                }
+                .onAppear {
+                    if ScreenshotScene.loadsSamples { appData.loadSampleCities() }
                 }
                 .environmentObject(appData)
                 .environmentObject(holidayManager)

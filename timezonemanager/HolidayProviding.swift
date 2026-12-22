@@ -15,12 +15,12 @@ class LocalHolidayProvider: HolidayProviding {
     func holidays(for timeZoneId: String, year: Int) async throws -> [Holiday] {
         // Mock holidays for demonstration, serving as an offline/local-first MVP
         let holidaysMap: [String: [String: String]] = [
-            "01-01": ["global": "New Year's Day"],
-            "12-25": ["global": "Christmas Day"],
+            "01-01": ["global": String(localized: "New Year's Day")],
+            "12-25": ["global": String(localized: "Christmas Day")],
             "10-31": ["America/New_York": "Halloween", "America/Los_Angeles": "Halloween", "Europe/London": "Halloween"],
-            "07-04": ["America/New_York": "Independence Day", "America/Los_Angeles": "Independence Day"],
-            "09-07": ["America/Sao_Paulo": "Independence Day"],
-            "02-14": ["global": "Valentine's Day"]
+            "07-04": ["America/New_York": String(localized: "Independence Day"), "America/Los_Angeles": String(localized: "Independence Day")],
+            "09-07": ["America/Sao_Paulo": String(localized: "Independence Day")],
+            "02-14": ["global": String(localized: "Valentine's Day")]
         ]
         
         var results: [Holiday] = []

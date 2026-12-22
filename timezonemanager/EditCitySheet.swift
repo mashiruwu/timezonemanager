@@ -9,7 +9,7 @@ public struct EditCitySheet: View {
     @State private var selectedGroupIDs: Set<CityGroup.ID> = []
     @State private var didLoadGroups = false
     @State private var showPaywall: Bool = false
-    @State private var paywallContextText: String = ""
+    @State private var paywallContextText: LocalizedStringKey = ""
     @State private var showSettingsAlert: Bool = false
     private let onSave: (City) -> Void
 

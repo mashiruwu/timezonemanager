@@ -5,12 +5,12 @@ struct ProPaywallView: View {
     @EnvironmentObject var storeManager: StoreManager
     @Environment(\.dismiss) private var dismiss
 
-    var contextText: String?
+    var contextText: LocalizedStringKey?
 
-    private let perks: [(icon: String, title: String, detail: String, tint: Color)] = [
+    private let perks: [(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey, tint: Color)] = [
         ("infinity", "Unlimited people & places", "Free keeps up to 5.", TZDesign.Illustration.lavender),
         ("person.2.fill", "Names, emoji and groups", "See Ana, not São Paulo. Filter by Work or Family.", TZDesign.Illustration.mint),
-        ("clock.badge.checkmark", "Live availability", "\"Available for another 3h\" on every card.", TZDesign.Illustration.butter),
+        ("clock.badge.checkmark", "Live availability", "\"Working · 3h left\" right on each card.", TZDesign.Illustration.butter),
         ("bell.fill", "Start-of-work alerts", "A heads-up when someone starts their day.", TZDesign.Illustration.peach),
         ("party.popper.fill", "Local holidays", "Know before you book a call on a day off.", TZDesign.Illustration.lavender),
         ("nosign", "No ads", "A cleaner screen, forever.", TZDesign.Illustration.mint)
@@ -47,7 +47,7 @@ struct ProPaywallView: View {
                         }
 
                         VStack(alignment: .leading, spacing: TZDesign.Spacing.m) {
-                            ForEach(perks, id: \.title) { perk in
+                            ForEach(perks, id: \.icon) { perk in
                                 HStack(alignment: .top, spacing: TZDesign.Spacing.s) {
                                     TZRowIcon(systemImage: perk.icon, tint: perk.tint)
                                     VStack(alignment: .leading, spacing: 2) {
@@ -118,18 +118,37 @@ struct ProPaywallView: View {
                     .foregroundStyle(TZDesign.Colors.success)
                 Button("Done") { dismiss() }
                     .buttonStyle(TZPrimaryButtonStyle())
-            } else if let product = storeManager.products.first {
-                Button {
-                    Task { await storeManager.purchase(product) }
-                } label: {
-                    if storeManager.isPurchasing {
-                        ProgressView().tint(TZDesign.Colors.onPrimary)
-                    } else {
-                        Text("Unlock Pro · \(product.displayPrice)")
+            } else {
+                if let product = storeManager.products.first {
+                    Button {
+                        Task { await storeManager.purchase(product) }
+                    } label: {
+                        if storeManager.isPurchasing {
+                            ProgressView().tint(TZDesign.Colors.onPrimary)
+                        } else {
+                            Text("Unlock Pro · \(product.displayPrice)")
+                        }
                     }
+                    .buttonStyle(TZPrimaryButtonStyle())
+                    .disabled(storeManager.isPurchasing)
+                } else if storeManager.isLoadingProducts {
+                    HStack(spacing: TZDesign.Spacing.s) {
+                        ProgressView()
+                        Text("Loading price…")
+                            .font(TZDesign.Typography.subheadline)
+                            .foregroundStyle(TZDesign.Colors.labelSecondary)
+                    }
+                    .frame(minHeight: TZDesign.Spacing.primaryControl)
+                } else {
+                    Text("Couldn't load the price from the App Store.")
+                        .font(TZDesign.Typography.caption)
+                        .foregroundStyle(TZDesign.Colors.labelSecondary)
+                        .multilineTextAlignment(.center)
+                    Button("Try again") {
+                        Task { await storeManager.requestProducts() }
+                    }
+                    .buttonStyle(TZPrimaryButtonStyle())
                 }
-                .buttonStyle(TZPrimaryButtonStyle())
-                .disabled(storeManager.isPurchasing)
 
                 if let error = storeManager.purchaseError {
                     Text(error)
@@ -150,17 +169,12 @@ struct ProPaywallView: View {
                 .font(TZDesign.Typography.subheadlineBold)
                 .foregroundStyle(TZDesign.Colors.labelSecondary)
                 .frame(minHeight: TZDesign.Spacing.minTap)
-            } else {
-                HStack(spacing: TZDesign.Spacing.s) {
-                    ProgressView()
-                    Text("Loading price…")
-                        .font(TZDesign.Typography.subheadline)
-                        .foregroundStyle(TZDesign.Colors.labelSecondary)
-                }
-                .frame(minHeight: TZDesign.Spacing.primaryControl)
-                .task {
-                    await storeManager.requestProducts()
-                }
+                .disabled(storeManager.isPurchasing)
+            }
+        }
+        .task {
+            if storeManager.products.isEmpty && !storeManager.isLoadingProducts {
+                await storeManager.requestProducts()
             }
         }
     }

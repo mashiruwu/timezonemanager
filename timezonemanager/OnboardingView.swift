@@ -46,6 +46,8 @@ struct OnboardingView: View {
                 .font(TZDesign.Typography.subheadlineBold)
                 .foregroundStyle(TZDesign.Colors.labelSecondary)
                 .frame(minWidth: TZDesign.Spacing.minTap, minHeight: TZDesign.Spacing.minTap)
+                .opacity(step < stepCount - 1 ? 1 : 0)
+                .disabled(step >= stepCount - 1)
         }
     }
 
@@ -103,7 +105,7 @@ private struct OnboardingStepOne: View {
             ForEach([("🇧🇷", "America/Sao_Paulo"), ("🇯🇵", "Asia/Tokyo")], id: \.1) { item in
                 HStack(spacing: TZDesign.Spacing.s) {
                     Text(item.0)
-                    TZDayRuler(date: Date(), timeZone: TimeZone(identifier: item.1) ?? .current, workStart: 9, workEnd: 18)
+                    TZDayRuler(date: AppClock.now(), timeZone: TimeZone(identifier: item.1) ?? .current, workStart: 9, workEnd: 18)
                 }
             }
         }
@@ -152,8 +154,8 @@ private struct OnboardingStepTwo: View {
 }
 
 private struct OnboardingText: View {
-    let title: String
-    let message: String
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: TZDesign.Spacing.xs) {

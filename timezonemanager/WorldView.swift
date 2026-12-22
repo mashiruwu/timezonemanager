@@ -27,12 +27,19 @@ struct WorldView: View {
                 cityList
                     .searchable(text: $searchText, prompt: "Search cities or people")
 
-                if !storeManager.hasAccess(to: .removeAds) {
+                if !storeManager.hasAccess(to: .removeAds) && AdMobConfig.isConfigured {
                     AdBannerView()
                 }
             }
             .background(TZDesign.Colors.background.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+        }
+        .onAppear {
+            switch ScreenshotScene.current {
+            case .addCity: showAddSheet = true
+            case .paywall: showPaywall = true
+            default: break
+            }
         }
         .sheet(isPresented: $showAddSheet) {
             AddCitySheet { newCity in
@@ -145,16 +152,16 @@ struct WorldView: View {
 
     static func greeting(for date: Date, calendar: Calendar = .current) -> String {
         switch calendar.component(.hour, from: date) {
-        case 5..<12: return "Good morning"
-        case 12..<18: return "Good afternoon"
-        default: return "Good evening"
+        case 5..<12: return String(localized: "Good morning")
+        case 12..<18: return String(localized: "Good afternoon")
+        default: return String(localized: "Good evening")
         }
     }
 
     private var heroCard: some View {
         let hour = TZDayRuler.localHour(date: viewModel.displayNow, timeZone: viewModel.baseTimeZone)
         let isNight = DayPhase(hour: hour).isDark
-        let ink: Color = isNight ? .white : Color(UIColor(hex: 0x13151A))
+        let ink: Color = (isNight || colorScheme == .dark) ? .white : Color(UIColor(hex: 0x13151A))
 
         return ZStack(alignment: .topLeading) {
             TZSkyArtwork(hour: hour)
@@ -210,7 +217,7 @@ struct WorldView: View {
                     appData.selectedGroupId = pinnedUUID
                 }
                 ForEach(appData.groups) { group in
-                    TZPill(title: group.name, emoji: group.emoji, isSelected: appData.selectedGroupId == group.id) {
+                    TZPill(title: LocalizedStringKey(group.name), emoji: group.emoji, isSelected: appData.selectedGroupId == group.id) {
                         appData.selectedGroupId = group.id
                     }
                 }

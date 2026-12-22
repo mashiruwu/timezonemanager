@@ -44,7 +44,7 @@ struct SettingsView: View {
                     }
                     Picker(selection: $startOfWeek) {
                         ForEach(StartOfWeek.allCases) { day in
-                            Text(day.rawValue).tag(day)
+                            Text(LocalizedStringKey(day.rawValue)).tag(day)
                         }
                     } label: {
                         Label { Text("Week starts on") } icon: { TZRowIcon(systemImage: "calendar", tint: TZDesign.Illustration.peach) }
@@ -73,7 +73,7 @@ struct SettingsView: View {
                 Section {
                     Picker(selection: $themePreference) {
                         ForEach(ThemePreference.allCases) { theme in
-                            Text(theme.rawValue).tag(theme)
+                            Text(LocalizedStringKey(theme.rawValue)).tag(theme)
                         }
                     } label: {
                         Label { Text("Theme") } icon: { TZRowIcon(systemImage: "circle.lefthalf.filled", tint: TZDesign.Illustration.lavender) }

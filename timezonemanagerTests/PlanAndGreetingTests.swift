@@ -25,10 +25,13 @@ final class PlanAndGreetingTests: XCTestCase {
         XCTAssertEqual(WorldView.greeting(for: date(hour: 3), calendar: calendar), "Good evening")
     }
 
-    func testCityRowShortStatusAndOffset() {
-        XCTAssertEqual(CityRowView.shortStatus("Likely sleeping • Avoid"), "Sleeping")
-        XCTAssertEqual(CityRowView.shortStatus("Early morning • Avoid calling"), "Early morning")
-        XCTAssertEqual(CityRowView.shortStatus("Available for another 3h"), "Available for another 3h")
+    func testContactStatusAndOffset() {
+        let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = tokyo
+        let threeAM = cal.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 3))!
+        let elevenAM = cal.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 11))!
+        XCTAssertEqual(TimeFormatterService.shared.getContactStatus(date: threeAM, timeZone: tokyo).text, "Sleeping")
+        XCTAssertEqual(TimeFormatterService.shared.getContactStatus(date: elevenAM, timeZone: tokyo).text, "Working")
 
         let sp = TimeZone(identifier: "America/Sao_Paulo")!
         let date = Date(timeIntervalSince1970: 1_800_000_000)

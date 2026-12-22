@@ -13,6 +13,11 @@ import Combine
 struct TimezoneManagerApp: App {
     @StateObject private var storeManager = StoreManager()
 
+    init() {
+        // Until the user picks in Settings, show times the way their region writes them.
+        UserDefaults.standard.register(defaults: ["is24HourFormat": TimeFormatterService.localePrefers24Hour])
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

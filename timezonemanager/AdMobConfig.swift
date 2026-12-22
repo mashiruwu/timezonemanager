@@ -14,7 +14,9 @@ enum AdMobConfig {
     static var bannerAdUnitID: String { infoValue("GADBannerAdUnitID") }
 
     static var isConfigured: Bool {
-        isConfigured(applicationID: applicationID, bannerAdUnitID: bannerAdUnitID, allowTestIDs: allowsTestIDs)
+        // No ads in App Store screenshots (Debug-only launch argument).
+        if ScreenshotScene.loadsSamples { return false }
+        return isConfigured(applicationID: applicationID, bannerAdUnitID: bannerAdUnitID, allowTestIDs: allowsTestIDs)
     }
 
     static func isConfigured(applicationID: String, bannerAdUnitID: String, allowTestIDs: Bool) -> Bool {

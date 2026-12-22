@@ -105,7 +105,7 @@ struct BestTimeSheet: View {
                         .allowsHitTesting(false)
                     ForEach(cities) { city in
                         TZPill(
-                            title: city.personName ?? city.name,
+                            title: LocalizedStringKey(city.personName ?? city.name),
                             emoji: city.emoji ?? CountryService.shared.flag(for: city.timeZoneId),
                             isSelected: selectedCityIDs.contains(city.id)
                         ) {
@@ -148,7 +148,7 @@ struct BestTimeSheet: View {
 
     static func durationLabel(_ minutes: Int) -> String {
         let h = minutes / 60, m = minutes % 60
-        if h == 0 { return "\(m) min" }
+        if h == 0 { return String(localized: "\(m) min") }
         return m == 0 ? "\(h)h" : "\(h)h \(m)m"
     }
 
