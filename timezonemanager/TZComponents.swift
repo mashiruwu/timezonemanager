@@ -264,6 +264,13 @@ extension View {
             .tint(TZDesign.Colors.primary)
             .scrollContentBackground(.hidden)
             .background(TZDesign.Colors.background.ignoresSafeArea())
+            .dragDismissesKeyboard()
+    }
+
+    /// Dragging the screen always closes the keyboard, even when the content is too short to scroll.
+    /// Forms and lists close it right away; chats follow the finger (`.interactively`).
+    func dragDismissesKeyboard(_ mode: ScrollDismissesKeyboardMode = .immediately) -> some View {
+        scrollDismissesKeyboard(mode).scrollBounceBehavior(.always)
     }
 }
 
@@ -375,6 +382,7 @@ struct TZFieldRow: View {
         HStack(spacing: TZDesign.Spacing.s) {
             TZRowIcon(systemImage: systemImage, tint: tint)
             TextField(placeholder, text: $text)
+                .submitLabel(.done)
         }
     }
 }

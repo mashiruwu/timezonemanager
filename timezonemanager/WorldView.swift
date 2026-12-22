@@ -26,6 +26,7 @@ struct WorldView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 cityList
+                    .dragDismissesKeyboard()
                     .searchable(text: $searchText, prompt: "Search cities or people")
 
                 if storeManager.showsAds && AdMobConfig.isConfigured {
