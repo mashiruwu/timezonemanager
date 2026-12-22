@@ -24,4 +24,17 @@ final class PlanAndGreetingTests: XCTestCase {
         XCTAssertEqual(WorldView.greeting(for: date(hour: 23), calendar: calendar), "Good evening")
         XCTAssertEqual(WorldView.greeting(for: date(hour: 3), calendar: calendar), "Good evening")
     }
+
+    func testCityRowShortStatusAndOffset() {
+        XCTAssertEqual(CityRowView.shortStatus("Likely sleeping • Avoid"), "Sleeping")
+        XCTAssertEqual(CityRowView.shortStatus("Early morning • Avoid calling"), "Early morning")
+        XCTAssertEqual(CityRowView.shortStatus("Available for another 3h"), "Available for another 3h")
+
+        let sp = TimeZone(identifier: "America/Sao_Paulo")!
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertNil(CityRowView.shortOffset(from: sp, to: sp, at: date))
+        XCTAssertEqual(CityRowView.shortOffset(from: sp, to: TimeZone(identifier: "Asia/Tokyo")!, at: date), "+12h")
+        XCTAssertEqual(CityRowView.shortOffset(from: sp, to: TimeZone(identifier: "Asia/Kolkata")!, at: date), "+8h 30m")
+        XCTAssertEqual(CityRowView.shortOffset(from: sp, to: TimeZone(identifier: "America/Los_Angeles")!, at: date), "−5h")
+    }
 }

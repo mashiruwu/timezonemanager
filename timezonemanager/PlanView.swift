@@ -147,7 +147,8 @@ struct PlanView: View {
                         baseDate: viewModel.displayNow,
                         baseTimeZone: viewModel.baseTimeZone,
                         city: city,
-                        holiday: holiday
+                        holiday: holiday,
+                        showsDayBar: true
                     )
                     .tzCard()
                 }
