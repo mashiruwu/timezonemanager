@@ -62,38 +62,16 @@ struct TimezoneManagerTests {
 
     @Test func testDayOffset() {
         let utc = TimeZone(secondsFromGMT: 0)!
-
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = utc
-
-        let baseDate = cal.date(from: DateComponents(year: 2026, month: 6, day: 29, hour: 12))!
-
-        let targetTomorrow = cal.date(from: DateComponents(year: 2026, month: 6, day: 30, hour: 1))!
-        let offsetTomorrow = TimeFormatterService.shared.getDayOffset(
-            baseDate: baseDate,
-            baseTimeZone: utc,
-            targetDate: targetTomorrow,
-            targetTimeZone: utc
-        )
-        #expect(offsetTomorrow == "Tomorrow")
-
-        let targetYesterday = cal.date(from: DateComponents(year: 2026, month: 6, day: 28, hour: 23))!
-        let offsetYesterday = TimeFormatterService.shared.getDayOffset(
-            baseDate: baseDate,
-            baseTimeZone: utc,
-            targetDate: targetYesterday,
-            targetTimeZone: utc
-        )
-        #expect(offsetYesterday == "Yesterday")
-
-        let targetSame = cal.date(from: DateComponents(year: 2026, month: 6, day: 29, hour: 15))!
-        let offsetSame = TimeFormatterService.shared.getDayOffset(
-            baseDate: baseDate,
-            baseTimeZone: utc,
-            targetDate: targetSame,
-            targetTimeZone: utc
-        )
-        #expect(offsetSame == nil)
+        // Both sides are always read at the same instant, as the city rows do.
+        func offset(hour: Int, _ zone: String) -> String? {
+            let now = cal.date(from: DateComponents(year: 2026, month: 6, day: 29, hour: hour))!
+            return TimeFormatterService.shared.getDayOffset(baseDate: now, baseTimeZone: utc, targetDate: now, targetTimeZone: TimeZone(identifier: zone)!)
+        }
+        #expect(offset(hour: 20, "Asia/Tokyo") == String(localized: "Tomorrow"))
+        #expect(offset(hour: 5, "Pacific/Honolulu") == String(localized: "Yesterday"))
+        #expect(offset(hour: 12, "Asia/Tokyo") == nil)
     }
 
     @Test func testAppDataStoreCityManagement() {

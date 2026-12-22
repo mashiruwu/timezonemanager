@@ -48,7 +48,9 @@ struct WidgetAndShareTests {
         #expect(PeopleStatus.at(tuesday20, in: utc, workStart: 9, workEnd: 18, weekendsOff: true) == .freeTime)
         #expect(PeopleStatus.at(saturday10, in: utc, workStart: 9, workEnd: 18, weekendsOff: true) == .weekend)
         #expect(PeopleStatus.at(saturday10, in: utc, workStart: 9, workEnd: 18, weekendsOff: false) == .working)
-        #expect(PeopleStatus.at(tuesday10, in: utc, workStart: 22, workEnd: 6, weekendsOff: true) == .freeTime)
+        // Night shift until 6:00: four hours of free time, then sleep from 10:00.
+        #expect(PeopleStatus.at(tuesday10.addingTimeInterval(-3600), in: utc, workStart: 22, workEnd: 6, weekendsOff: true) == .freeTime)
+        #expect(PeopleStatus.at(tuesday10, in: utc, workStart: 22, workEnd: 6, weekendsOff: true) == .sleeping)
     }
 
     @Test func sharedTimeListsEveryone() {
