@@ -18,4 +18,13 @@ Timezone Manager is a SwiftUI iOS app for tracking cities and planning meeting t
 ## Development notes
 
 - The app supports iOS 17 and later.
-- Debug builds use Google's sample AdMob IDs. Production ads remain disabled until real IDs are added to `AdMobConfig.swift` and `Info.plist`.
+- Debug builds use Google's sample AdMob IDs. Release builds keep ads off until the production IDs are set.
+
+## Turning on ads for an App Store build
+
+Set two build settings on the `timezonemanager` target, in the **Release** configuration (Build Settings → User-Defined):
+
+- `GAD_APPLICATION_IDENTIFIER`: the AdMob app ID (`ca-app-pub-…~…`)
+- `GAD_BANNER_AD_UNIT_ID`: the banner ad unit ID (`ca-app-pub-…/…`)
+
+Both flow into `Info.plist` (`GADApplicationIdentifier`, `GADBannerAdUnitID`). `AdMobConfig` only turns ads on when both are set and neither is a Google test ID. The consent form (UMP) runs before any ad request, and `Info.plist` lists Google's 50 recommended SKAdNetwork IDs.
