@@ -26,6 +26,12 @@ final class AdConsentManager: ObservableObject {
                 #if DEBUG
                 print("Error requesting consent info update: \(error.localizedDescription)")
                 #endif
+                // Usually means no consent message is published in AdMob (Privacy & messaging).
+                // Fall back to serving ads instead of staying silent forever; once a message
+                // is published, the normal consent result takes over.
+                Task { @MainActor in
+                    self?.canRequestAds = true
+                }
                 return
             }
             

@@ -59,29 +59,70 @@ struct PlanView: View {
         colorScheme == .dark ? .white.opacity(0.15) : Color(.tertiarySystemBackground)
     }
 
+    static let maxPreviewOffset: TimeInterval = 48 * 3600
+
+    /// "Now", "+30m", "+3h", "+3h 30m", "+1 day", "+1 day 2h"
+    static func offsetLabel(for offset: TimeInterval) -> String {
+        let totalMinutes = Int((offset / 60).rounded())
+        guard totalMinutes > 0 else { return "Now" }
+        let days = totalMinutes / (24 * 60)
+        let hours = (totalMinutes % (24 * 60)) / 60
+        let minutes = totalMinutes % 60
+        var parts: [String] = []
+        if days > 0 { parts.append(days == 1 ? "1 day" : "\(days) days") }
+        if hours > 0 { parts.append("\(hours)h") }
+        if minutes > 0 { parts.append("\(minutes)m") }
+        return "+" + parts.joined(separator: " ")
+    }
+
     private var scrubberSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            let offsetHours = viewModel.timeOffset / 3600
-            Text("Previewing: \(TimeFormatterService.shared.suggestionTitleString(from: viewModel.displayNow, in: viewModel.baseTimeZone))")
+            HStack(alignment: .firstTextBaseline) {
+                Text(viewModel.isPreviewingTime ? "Previewing" : "Now")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if viewModel.isPreviewingTime {
+                    Text(Self.offsetLabel(for: viewModel.timeOffset))
+                        .font(.system(size: 20, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Color.purple)
+                        .contentTransition(.numericText())
+                }
+            }
+
+            Text(TimeFormatterService.shared.suggestionTitleString(from: viewModel.displayNow, in: viewModel.baseTimeZone))
                 .font(.headline)
                 .foregroundStyle(.primary)
 
-            Slider(value: $viewModel.timeOffset, in: -86400...86400, step: 1800)
-                .tint(.purple)
+            VStack(spacing: 4) {
+                Slider(value: clampedOffset, in: 0...Self.maxPreviewOffset, step: 1800)
+                    .tint(.purple)
+                    .accessibilityValue(Self.offsetLabel(for: viewModel.timeOffset))
 
-            Text("\(offsetHours > 0 ? "+" : "")\(String(format: "%.1f", offsetHours)) hours")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.primary)
+                HStack {
+                    ForEach(["Now", "+12h", "+24h", "+36h", "+48h"], id: \.self) { mark in
+                        Text(mark)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        if mark != "+48h" { Spacer(minLength: 0) }
+                    }
+                }
+                .accessibilityHidden(true)
+            }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     quickChip("Now", offset: 0)
                     quickChip("+1h", offset: 3600)
                     quickChip("+3h", offset: 10800)
                     quickChip("+6h", offset: 21600)
+                    quickChip("+12h", offset: 43200)
                     quickChip("Tomorrow", offset: 86400)
                 }
+                .padding(.horizontal, 16)
             }
+            // Let the chips scroll to the panel's edges instead of being cut at the padding.
+            .padding(.horizontal, -16)
         }
         .padding()
         .background(panelFill, in: RoundedRectangle(cornerRadius: 16))
@@ -90,6 +131,15 @@ struct PlanView: View {
                 .stroke(panelStroke, lineWidth: 1)
         )
         .padding(.horizontal)
+    }
+
+    private var clampedOffset: Binding<TimeInterval> {
+        Binding(
+            get: { min(max(viewModel.timeOffset, 0), Self.maxPreviewOffset) },
+            set: { newValue in
+                withAnimation(.snappy) { viewModel.timeOffset = newValue }
+            }
+        )
     }
 
     private var citiesPreview: some View {

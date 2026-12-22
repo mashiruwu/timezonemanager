@@ -192,7 +192,7 @@ struct WorldView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Welcome back")
+            Text(Self.greeting(for: Date()))
                 .font(.system(size: 34, weight: .bold))
                 .foregroundStyle(primaryText)
                 .background(alignment: .bottomLeading) {
@@ -203,6 +203,14 @@ struct WorldView: View {
                 }
         }
         .padding(.bottom, 14)
+    }
+
+    static func greeting(for date: Date, calendar: Calendar = .current) -> String {
+        switch calendar.component(.hour, from: date) {
+        case 5..<12: return "Good morning"
+        case 12..<18: return "Good afternoon"
+        default: return "Good evening"
+        }
     }
 
     private var timezoneCard: some View {
@@ -435,6 +443,8 @@ private struct WorldEmptyState: View {
                         .padding(.vertical, 8)
                         .background(Color(.tertiarySystemBackground), in: Capsule())
                 }
+                // Inside a List row, borderless keeps each button's tap separate.
+                .buttonStyle(.borderless)
 
                 Button(action: onLoadSamples) {
                     Text("Try sample cities")
@@ -444,6 +454,7 @@ private struct WorldEmptyState: View {
                         .padding(.vertical, 8)
                         .background(Color.blue.opacity(0.12), in: Capsule())
                 }
+                .buttonStyle(.borderless)
             }
         }
         .frame(maxWidth: .infinity)
