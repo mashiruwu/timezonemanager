@@ -9,8 +9,12 @@ struct City: Identifiable, Equatable, Codable {
     var personName: String?
     var emoji: String?
     var isPinned: Bool
+    var groupName: String?
+    var notifyWhenAvailable: Bool
+    /// One of the onboarding sample people. Samples don't count toward the free limit.
+    var isSample: Bool
 
-    init(id: UUID = UUID(), name: String, country: String, timeZoneId: String, subtitle: String? = nil, personName: String? = nil, emoji: String? = nil, isPinned: Bool = false) {
+    init(id: UUID = UUID(), name: String, country: String, timeZoneId: String, subtitle: String? = nil, personName: String? = nil, emoji: String? = nil, isPinned: Bool = false, groupName: String? = nil, notifyWhenAvailable: Bool = false, isSample: Bool = false) {
         self.id = id
         self.name = name
         self.country = country
@@ -19,6 +23,9 @@ struct City: Identifiable, Equatable, Codable {
         self.personName = personName
         self.emoji = emoji
         self.isPinned = isPinned
+        self.groupName = groupName
+        self.notifyWhenAvailable = notifyWhenAvailable
+        self.isSample = isSample
     }
     
     init(from decoder: Decoder) throws {
@@ -31,5 +38,8 @@ struct City: Identifiable, Equatable, Codable {
         self.personName = try container.decodeIfPresent(String.self, forKey: .personName)
         self.emoji = try container.decodeIfPresent(String.self, forKey: .emoji)
         self.isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
+        self.groupName = try container.decodeIfPresent(String.self, forKey: .groupName)
+        self.notifyWhenAvailable = try container.decodeIfPresent(Bool.self, forKey: .notifyWhenAvailable) ?? false
+        self.isSample = try container.decodeIfPresent(Bool.self, forKey: .isSample) ?? false
     }
 }

@@ -96,28 +96,32 @@ struct TimezoneManagerTests {
         #expect(offsetSame == nil)
     }
 
-    @Test func testTimezoneViewModelCityManagement() {
-        let viewModel = TimezoneViewModel()
-        let initialCount = viewModel.cities.count
+    @Test func testAppDataStoreCityManagement() {
+        let appData = AppDataStore(defaults: makeIsolatedDefaults())
+        let initialCount = appData.cities.count
 
         let newCity = City(name: "TestCity", country: "TestCountry", timeZoneId: "UTC")
-        viewModel.addCity(newCity)
+        appData.addCity(newCity)
 
-        #expect(viewModel.cities.count == initialCount + 1)
-        #expect(viewModel.cities.last?.name == "TestCity")
+        #expect(appData.cities.count == initialCount + 1)
+        #expect(appData.cities.last?.name == "TestCity")
 
-        viewModel.removeCities(withIDs: [newCity.id])
-        #expect(viewModel.cities.count == initialCount)
+        appData.removeCities(withIDs: [newCity.id])
+        #expect(appData.cities.count == initialCount)
     }
 
     @Test func testVisibleCitiesPinsFirstStably() {
-        let viewModel = TimezoneViewModel()
+        let appData = AppDataStore(defaults: makeIsolatedDefaults())
         let tokyo = City(name: "Tokyo", country: "Japan", timeZoneId: "Asia/Tokyo")
         let london = City(name: "London", country: "United Kingdom", timeZoneId: "Europe/London", isPinned: true)
         let newYork = City(name: "New York", country: "United States", timeZoneId: "America/New_York")
-        viewModel.cities = [tokyo, london, newYork]
+        appData.cities = [tokyo, london, newYork]
 
-        let visible = viewModel.visibleCities(matching: "")
+        let visible = appData.visibleCities(matching: "")
         #expect(visible.map(\.name) == ["London", "Tokyo", "New York"])
+    }
+
+    private func makeIsolatedDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "TimezoneManagerTests.\(UUID().uuidString)")!
     }
 }

@@ -2,36 +2,49 @@ import Foundation
 import SwiftUI
 
 struct BestTimeSheet: View {
-    let now: Date
+    /// Fixed when the sheet opens, so clock ticks don't redo the search.
+    private let now: Date
     let baseCityName: String
     let baseTimeZone: TimeZone
     let cities: [City]
+    let cachedHolidays: [String: [Holiday]]
 
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var storeManager: StoreManager
     @State private var durationMinutes: Int = 60
     @State private var stepMinutes: Int = 30
     @State private var horizonHours: Int = 48
-    @State private var includeWeekends: Bool = true
+    @State private var includeWeekends: Bool = !WorkWeek.weekendsOff
+    @State private var selectedCityIDs: Set<City.ID>
 
     @AppStorage("workStartHour") private var workStartHour: Int = 9
     @AppStorage("workEndHour") private var workEndHour: Int = 18
     @AppStorage("startOfWeek") private var startOfWeek: StartOfWeek = .monday
 
-    private var participants: [(name: String, tz: TimeZone, city: City?)] {
-        var map: [String: (String, TimeZone, City?)] = [:]
-        map[baseTimeZone.identifier] = (baseCityName, baseTimeZone, nil)
+    init(now: Date, baseCityName: String, baseTimeZone: TimeZone, cities: [City], cachedHolidays: [String: [Holiday]]) {
+        self.now = now
+        self.baseCityName = baseCityName
+        self.baseTimeZone = baseTimeZone
+        self.cities = cities
+        self.cachedHolidays = cachedHolidays
+        self._selectedCityIDs = State(initialValue: Set(cities.map(\.id)))
+    }
 
-        for city in cities {
-            guard let tz = TimeZone(identifier: city.timeZoneId), map[tz.identifier] == nil else { continue }
-            map[tz.identifier] = (city.personName ?? city.name, tz, city)
+    private var participants: [MeetingParticipant] {
+        let base = MeetingParticipant(id: "base", name: baseCityName, tz: baseTimeZone, city: nil)
+        let selected = cities.compactMap { city -> MeetingParticipant? in
+            guard selectedCityIDs.contains(city.id), let timeZone = TimeZone(identifier: city.timeZoneId) else { return nil }
+            return MeetingParticipant(id: city.id.uuidString, name: city.personName ?? city.name, tz: timeZone, city: city)
         }
-        let values: [(name: String, tz: TimeZone, city: City?)] = map.values.map { $0 }
-        return values.sorted { lhs, rhs in lhs.name < rhs.name }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return [base] + selected
     }
 
     private var totalParticipants: Int { participants.count }
 
     private var suggestions: [TimeSuggestion] {
+        let participants = self.participants
+        let totalParticipants = participants.count
         guard totalParticipants > 0 else { return [] }
         let start = nextAligned(date: now, stepMinutes: stepMinutes)
         let end = start.addingTimeInterval(TimeInterval(horizonHours * 3600))
@@ -39,7 +52,7 @@ struct BestTimeSheet: View {
         var all: [TimeSuggestion] = []
         var cursor = start
         while cursor < end {
-            if !includeWeekends && isWeekend(cursor, in: baseTimeZone) {
+            if !includeWeekends && participants.contains(where: { isWeekend(cursor, in: $0.tz) }) {
                 cursor = cursor.addingTimeInterval(TimeInterval(stepMinutes * 60))
                 continue
             }
@@ -50,8 +63,7 @@ struct BestTimeSheet: View {
                     start: cursor,
                     durationMinutes: durationMinutes,
                     score: eval.score,
-                    inNames: eval.inNames,
-                    outNames: eval.outNames,
+                    inParticipantIDs: eval.inParticipantIDs,
                     totalParticipants: totalParticipants
                 )
             )
@@ -63,15 +75,21 @@ struct BestTimeSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                header
-                if participants.count <= 1 {
-                    emptyState
-                } else {
-                    suggestionList
+            ScrollView {
+                VStack(alignment: .leading, spacing: TZDesign.Spacing.section) {
+                    controls
+                    if participants.count <= 1 {
+                        emptyState
+                    } else {
+                        suggestionList
+                    }
                 }
+                .padding(.horizontal, TZDesign.Spacing.screen)
+                .padding(.vertical, TZDesign.Spacing.m)
             }
-            .navigationTitle("Best Time")
+            .background(TZDesign.Colors.background.ignoresSafeArea())
+            .navigationTitle("Best meeting time")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
@@ -80,81 +98,88 @@ struct BestTimeSheet: View {
         }
     }
 
-    private var header: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Image(systemName: "person.3.sequence.fill")
-                    .foregroundStyle(.blue)
-                Text("\(participants.count) participants")
-                    .font(.subheadline)
-                Spacer()
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.m) {
+            TZSectionHeader(title: "Who's joining")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: TZDesign.Spacing.xs) {
+                    // You're always in the meeting.
+                    TZPill(title: "You", systemImage: "location.fill", isSelected: true) {}
+                        .allowsHitTesting(false)
+                    ForEach(cities) { city in
+                        TZPill(
+                            verbatimTitle: city.personName ?? city.name,
+                            emoji: city.emoji ?? CountryService.shared.flag(for: city.timeZoneId),
+                            isSelected: selectedCityIDs.contains(city.id)
+                        ) {
+                            if selectedCityIDs.contains(city.id) {
+                                selectedCityIDs.remove(city.id)
+                            } else {
+                                selectedCityIDs.insert(city.id)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, TZDesign.Spacing.m)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, -TZDesign.Spacing.m)
+
+            Divider()
 
             Stepper(value: $durationMinutes, in: 15...180, step: 15) {
-                Text("Duration: \(durationMinutes) min")
-            }
-            .padding(.horizontal)
-
-            HStack(spacing: 16) {
-                Picker("Range", selection: $horizonHours) {
-                    Text("Next 24h").tag(24)
-                    Text("Next 48h").tag(48)
+                Label { Text("Length: \(Self.durationLabel(durationMinutes))") } icon: {
+                    TZRowIcon(systemImage: "hourglass", tint: TZDesign.Illustration.lavender)
                 }
-                .pickerStyle(.segmented)
-
-                Toggle("Weekends", isOn: $includeWeekends)
-                    .toggleStyle(SwitchToggleStyle(tint: .blue))
             }
-            .padding(.horizontal)
 
-            HStack {
-                Text("Week starts \(startOfWeek.rawValue)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
+            Picker("Range", selection: $horizonHours) {
+                Text("Next 24 hours").tag(24)
+                Text("Next 48 hours").tag(48)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+            .pickerStyle(.segmented)
+
+            Toggle(isOn: $includeWeekends) {
+                Label { Text("Include weekends") } icon: {
+                    TZRowIcon(systemImage: "sun.max.fill", tint: TZDesign.Illustration.butter)
+                }
+            }
         }
-        .padding(.top, 8)
+        .font(TZDesign.Typography.body)
+        .tint(TZDesign.Colors.primary)
+        .tzCard()
+    }
+
+    static func durationLabel(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        if h == 0 { return String(localized: "\(m) min") }
+        return m == 0 ? String(localized: "\(h)h") : String(localized: "\(h)h \(m)m")
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "calendar.badge.clock")
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
-            Text("Add at least one city to find a time that works for everyone.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 24)
+        TZStateView(
+            title: "Pick at least one person",
+            message: "Choose who's joining above and we'll find times inside everyone's working hours."
+        ) {
+            TZMascot(mood: .thinking, size: 90, animated: false)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var suggestionList: some View {
-        List {
-            Section {
-                ForEach(suggestions) { suggestion in
-                    SuggestionRow(
-                        suggestion: suggestion,
-                        baseTimeZone: baseTimeZone,
-                        baseCityName: baseCityName,
-                        participants: participants
-                    )
-                }
-            } header: {
-                HStack {
-                    Text("Top suggestions")
-                    Spacer()
-                    Text("\(participants.count) participants")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
+            TZSectionHeader(title: "Suggestions")
+            ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                SuggestionRow(
+                    suggestion: suggestion,
+                    baseTimeZone: baseTimeZone,
+                    baseCityName: baseCityName,
+                    participants: participants,
+                    cachedHolidays: cachedHolidays,
+                    isPro: storeManager.isPro,
+                    isTopPick: index == 0
+                )
+                .tzEntrance(delay: Double(min(index, 5)) * 0.04)
             }
         }
-        .listStyle(.insetGrouped)
     }
 
     private func nextAligned(date: Date, stepMinutes: Int) -> Date {
@@ -164,54 +189,14 @@ struct BestTimeSheet: View {
         return Date(timeIntervalSinceReferenceDate: rounded)
     }
 
-    private func evaluate(date: Date, duration: Int, participants: [(name: String, tz: TimeZone, city: City?)]) -> (score: Int, inNames: [String], outNames: [String]) {
-        var inNames: [String] = []
-        var outNames: [String] = []
+    private func evaluate(date: Date, duration: Int, participants: [MeetingParticipant]) -> (score: Int, inParticipantIDs: Set<String>) {
+        var inParticipantIDs: Set<String> = []
         for participant in participants {
-            if isWithinWorkHours(date: date, durationMinutes: duration, timeZone: participant.tz) {
-                inNames.append(participant.name)
-            } else {
-                outNames.append(participant.name)
+            if DefaultAvailabilityProvider.shared.isWorkingHours(for: date, durationMinutes: duration, in: participant.tz) {
+                inParticipantIDs.insert(participant.id)
             }
         }
-        return (inNames.count, inNames, outNames)
-    }
-
-    private func isWithinWorkHours(date: Date, durationMinutes: Int, timeZone: TimeZone) -> Bool {
-        if workStartHour == workEndHour { return true }
-
-        var cal = preferredCalendar(timeZone: timeZone)
-        let localStart = date
-        let localEnd = date.addingTimeInterval(TimeInterval(durationMinutes * 60))
-
-        let startComponents = cal.dateComponents([.year, .month, .day, .hour, .minute], from: localStart)
-        let endComponents = cal.dateComponents([.year, .month, .day, .hour, .minute], from: localEnd)
-        guard let startHour = startComponents.hour,
-              let startMinute = startComponents.minute,
-              let endHour = endComponents.hour,
-              let endMinute = endComponents.minute,
-              let startDay = cal.date(from: DateComponents(year: startComponents.year, month: startComponents.month, day: startComponents.day)),
-              let endDay = cal.date(from: DateComponents(year: endComponents.year, month: endComponents.month, day: endComponents.day)) else {
-            return false
-        }
-
-        let startMin = startHour * 60 + startMinute
-        let endMin = endHour * 60 + endMinute
-        let workStart = workStartHour * 60
-        let workEnd = workEndHour * 60
-
-        if workStart < workEnd {
-            return startDay == endDay && startMin >= workStart && endMin <= workEnd && endMin > startMin
-        } else {
-            return isWithinOvernightWorkHours(startMin: startMin, endMin: endMin, startDay: startDay, endDay: endDay, workStart: workStart, workEnd: workEnd)
-        }
-    }
-
-    private func isWithinOvernightWorkHours(startMin: Int, endMin: Int, startDay: Date, endDay: Date, workStart: Int, workEnd: Int) -> Bool {
-        if startDay == endDay {
-            return startMin >= workStart || endMin <= workEnd
-        }
-        return startMin >= workStart && endMin <= workEnd
+        return (inParticipantIDs.count, inParticipantIDs)
     }
 
     private func pickBestSuggestions(from suggestions: [TimeSuggestion]) -> [TimeSuggestion] {

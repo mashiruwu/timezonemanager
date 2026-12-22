@@ -2,6 +2,7 @@ import Foundation
 
 class TimeFormatterService {
     static let shared = TimeFormatterService()
+    private var formatterCache: [String: DateFormatter] = [:]
 
     private var is24HourFormat: Bool {
         UserDefaults.standard.bool(forKey: "is24HourFormat")
@@ -22,26 +23,33 @@ class TimeFormatterService {
     }
 
     func timeString(from date: Date, in timeZone: TimeZone) -> String {
-        let formatter = makeFormatter(timeZone: timeZone)
+        let format: String
         if showSeconds {
-            formatter.dateFormat = is24HourFormat ? "HH:mm:ss" : "h:mm:ss a"
+            format = is24HourFormat ? "HH:mm:ss" : "h:mm:ss a"
         } else {
-            formatter.dateFormat = is24HourFormat ? "HH:mm" : "h:mm a"
+            format = is24HourFormat ? "HH:mm" : "h:mm a"
         }
-        return formatter.string(from: date)
+        return string(from: date, in: timeZone, format: format)
     }
 
+    /// Hours and minutes only, ignoring "Show seconds".
+    func shortTimeString(from date: Date, in timeZone: TimeZone) -> String {
+        string(from: date, in: timeZone, format: is24HourFormat ? "HH:mm" : "h:mm a")
+    }
+
+    /// "Tue, 22 Dec 2026" in the user's language.
     func dateString(from date: Date, in timeZone: TimeZone) -> String {
-        let formatter = makeFormatter(timeZone: timeZone)
-        formatter.dateFormat = "EEE, dd MMM yyyy"
-        return formatter.string(from: date)
+        localizedString(from: date, in: timeZone, template: "EEEdMMMyyyy")
     }
 
+    /// "Tue, 22 Dec 10:00 AM" in the user's language; the time follows the 12/24h setting.
     func suggestionTitleString(from date: Date, in timeZone: TimeZone) -> String {
-        let formatter = makeFormatter(timeZone: timeZone)
-        formatter.dateFormat = is24HourFormat ? "EEE, dd MMM HH:mm" : "EEE, dd MMM h:mm a"
-        return formatter.string(from: date)
+        let day = localizedString(from: date, in: timeZone, template: "EEEdMMM")
+        return "\(day) \(shortTimeString(from: date, in: timeZone))"
     }
+
+    /// Whether the user's region writes times as 24h (used until they choose in Settings).
+    static var localePrefers24Hour: Bool { PeopleClock.localePrefers24Hour }
 
     func gmtOffsetString(timeZone: TimeZone, at date: Date) -> String {
         let seconds = timeZone.secondsFromGMT(for: date)
@@ -59,29 +67,12 @@ class TimeFormatterService {
     }
 
     func getDayOffset(baseDate: Date, baseTimeZone: TimeZone, targetDate: Date, targetTimeZone: TimeZone) -> String? {
-        var baseCal = Calendar(identifier: .gregorian)
-        baseCal.timeZone = baseTimeZone
-
-        var targetCal = Calendar(identifier: .gregorian)
-        targetCal.timeZone = targetTimeZone
-
-        var utcCal = Calendar(identifier: .gregorian)
-        utcCal.timeZone = TimeZone(secondsFromGMT: 0)!
-
-        let baseComps = baseCal.dateComponents([.year, .month, .day], from: baseDate)
-        let targetComps = targetCal.dateComponents([.year, .month, .day], from: targetDate)
-
-        guard let bDate = utcCal.date(from: baseComps),
-              let tDate = utcCal.date(from: targetComps) else { return nil }
-
-        let components = utcCal.dateComponents([.day], from: bDate, to: tDate)
-
-        if let day = components.day {
-            if day == 1 { return "Tomorrow" }
-            if day == -1 { return "Yesterday" }
-            if day > 1 { return "+\(day) days" }
-            if day < -1 { return "\(day) days" }
-        }
+        // Both sides are read at the same instant (callers pass the same date).
+        let day = PeopleClock.dayDifference(at: targetDate, base: baseTimeZone, target: targetTimeZone)
+        if day == 1 { return String(localized: "Tomorrow") }
+        if day == -1 { return String(localized: "Yesterday") }
+        if day > 1 { return String(localized: "+\(day) days") }
+        if day < -1 { return String(localized: "\(day) days") }
         return nil
     }
 
@@ -91,52 +82,84 @@ class TimeFormatterService {
         let diffMinutes = (targetOffset - baseOffset) / 60
 
         if diffMinutes > 0 {
-            return "\(formattedHourDifference(minutes: diffMinutes)) ahead"
+            return String(localized: "\(formattedHourDifference(minutes: diffMinutes)) ahead")
         } else if diffMinutes < 0 {
-            return "\(formattedHourDifference(minutes: abs(diffMinutes))) behind"
+            return String(localized: "\(formattedHourDifference(minutes: abs(diffMinutes))) behind")
         } else {
-            return "Same time as you"
+            return String(localized: "Same time as you")
         }
     }
 
-    func getContactStatus(date: Date, timeZone: TimeZone) -> (text: String, color: String) {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = timeZone
-        let hour = cal.component(.hour, from: date)
-
-        let start = workStartHour
-        let end = workEndHour
-        if start == end {
-            return ("Available all day • Message or Call", "green")
+    func getContactStatus(date: Date, timeZone: TimeZone, isPro: Bool = false) -> (text: String, color: String) {
+        if isPro {
+            let status = DefaultAvailabilityProvider.shared.status(for: date, in: timeZone)
+            switch status {
+            case .available(let until):
+                let minutesLeft = max(1, Int((until.timeIntervalSince(date) / 60).rounded(.up)))
+                if minutesLeft > 23 * 60 {
+                    return (String(localized: "Available all day"), "green")
+                } else if minutesLeft >= 60 {
+                    return (String(localized: "Working · \(minutesLeft / 60)h left"), "green")
+                } else {
+                    return (String(localized: "Working · \(minutesLeft) min left"), "green")
+                }
+            case .startsSoon(let at):
+                let minutesLeft = max(1, Int((at.timeIntervalSince(date) / 60).rounded(.up)))
+                if minutesLeft >= 60 {
+                    let h = minutesLeft / 60
+                    let m = minutesLeft % 60
+                    if m > 0 {
+                        return (String(localized: "Starts in \(h)h \(m)m"), "orange")
+                    } else {
+                        return (String(localized: "Starts in \(h)h"), "orange")
+                    }
+                } else {
+                    return (String(localized: "Starts in \(minutesLeft) min"), "orange")
+                }
+            case .outsideWorkingHours:
+                return (String(localized: "Off work"), "blue")
+            case .likelySleeping:
+                return (String(localized: "Sleeping"), "red")
+            case .weekend:
+                return (String(localized: "Weekend"), "blue")
+            }
         }
-
-        let personalEnd = (end + 4) % 24
-        let earlyStart = (start - 4 + 24) % 24
-
-        if isInRange(hour, from: start, to: end) {
-            return ("Good work time • Message or Call", "green")
-        } else if isInRange(hour, from: end, to: personalEnd) {
-            return ("Personal time • Message okay", "blue")
-        } else if isInRange(hour, from: earlyStart, to: start) {
-            return ("Early morning • Avoid calling", "orange")
-        } else {
-            return ("Likely sleeping • Avoid", "red")
-        }
+        let status = PeopleStatus.at(date, in: timeZone, workStart: workStartHour, workEnd: workEndHour,
+                                     weekendsOff: WorkWeek.weekendsOff)
+        return (status.label, status.colorName)
     }
 
-    private func makeFormatter(timeZone: TimeZone) -> DateFormatter {
+    /// The locale used for times and dates: the app's own language (so AM/PM and
+    /// month names match the UI), built from an identifier so the user's 12/24h
+    /// override can't rewrite the fixed patterns (QA1480). Tests can pin it.
+    var localeOverride: Locale?
+
+    private var locale: Locale { localeOverride ?? PeopleClock.appLocale }
+
+    private func string(from date: Date, in timeZone: TimeZone, format: String) -> String {
+        let key = "\(timeZone.identifier)|\(format)|\(locale.identifier)"
+        if let formatter = formatterCache[key] {
+            return formatter.string(from: date)
+        }
+
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        // A fixed pattern keeps the 12/24h choice; the locale gives "a. m.", "AM", etc.
+        formatter.locale = locale
         formatter.timeZone = timeZone
-        return formatter
+        formatter.dateFormat = format
+        formatterCache[key] = formatter
+        return formatter.string(from: date)
     }
 
-    private func isInRange(_ hour: Int, from: Int, to: Int) -> Bool {
-        if from <= to {
-            return hour >= from && hour < to
-        } else {
-            return hour >= from || hour < to
-        }
+    private func localizedString(from date: Date, in timeZone: TimeZone, template: String) -> String {
+        let key = "\(timeZone.identifier)|t:\(template)|\(locale.identifier)"
+        if let formatter = formatterCache[key] { return formatter.string(from: date) }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        formatterCache[key] = formatter
+        return formatter.string(from: date)
     }
 
     private func formattedHourDifference(minutes: Int) -> String {
@@ -144,13 +167,13 @@ class TimeFormatterService {
         let remainingMinutes = minutes % 60
 
         if remainingMinutes == 0 {
-            return hours == 1 ? "1 hour" : "\(hours) hours"
+            return String(localized: "\(hours)h")
         }
 
         if hours == 0 {
-            return "\(remainingMinutes) minutes"
+            return String(localized: "\(remainingMinutes) min")
         }
 
-        return "\(hours)h \(remainingMinutes)m"
+        return String(localized: "\(hours)h \(remainingMinutes)m")
     }
 }
