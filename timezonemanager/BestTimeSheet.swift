@@ -72,15 +72,21 @@ struct BestTimeSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                header
-                if participants.count <= 1 {
-                    emptyState
-                } else {
-                    suggestionList
+            ScrollView {
+                VStack(alignment: .leading, spacing: TZDesign.Spacing.section) {
+                    controls
+                    if participants.count <= 1 {
+                        emptyState
+                    } else {
+                        suggestionList
+                    }
                 }
+                .padding(.horizontal, TZDesign.Spacing.screen)
+                .padding(.vertical, TZDesign.Spacing.m)
             }
-            .navigationTitle("Best Time")
+            .background(TZDesign.Colors.background.ignoresSafeArea())
+            .navigationTitle("Best meeting time")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
@@ -89,115 +95,88 @@ struct BestTimeSheet: View {
         }
     }
 
-    private var header: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Image(systemName: "person.3.sequence.fill")
-                    .foregroundStyle(.blue)
-                Text("\(participants.count) participants")
-                    .font(.subheadline)
-                Spacer()
-                participantMenu
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.m) {
+            TZSectionHeader(title: "Who's joining")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: TZDesign.Spacing.xs) {
+                    // You're always in the meeting.
+                    TZPill(title: "You", systemImage: "location.fill", isSelected: true) {}
+                        .allowsHitTesting(false)
+                    ForEach(cities) { city in
+                        TZPill(
+                            title: city.personName ?? city.name,
+                            emoji: city.emoji ?? CountryService.shared.flag(for: city.timeZoneId),
+                            isSelected: selectedCityIDs.contains(city.id)
+                        ) {
+                            if selectedCityIDs.contains(city.id) {
+                                selectedCityIDs.remove(city.id)
+                            } else {
+                                selectedCityIDs.insert(city.id)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, TZDesign.Spacing.m)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, -TZDesign.Spacing.m)
+
+            Divider()
 
             Stepper(value: $durationMinutes, in: 15...180, step: 15) {
-                Text("Duration: \(durationMinutes) min")
-            }
-            .padding(.horizontal)
-
-            HStack(spacing: 16) {
-                Picker("Range", selection: $horizonHours) {
-                    Text("Next 24h").tag(24)
-                    Text("Next 48h").tag(48)
+                Label { Text("Length: \(Self.durationLabel(durationMinutes))") } icon: {
+                    TZRowIcon(systemImage: "hourglass", tint: TZDesign.Illustration.lavender)
                 }
-                .pickerStyle(.segmented)
-
-                Toggle("Weekends", isOn: $includeWeekends)
-                    .toggleStyle(SwitchToggleStyle(tint: .blue))
             }
-            .padding(.horizontal)
 
-            HStack {
-                Text("Week starts \(startOfWeek.rawValue)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
+            Picker("Range", selection: $horizonHours) {
+                Text("Next 24 hours").tag(24)
+                Text("Next 48 hours").tag(48)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+            .pickerStyle(.segmented)
+
+            Toggle(isOn: $includeWeekends) {
+                Label { Text("Include weekends") } icon: {
+                    TZRowIcon(systemImage: "sun.max.fill", tint: TZDesign.Illustration.butter)
+                }
+            }
         }
-        .padding(.top, 8)
+        .font(TZDesign.Typography.body)
+        .tint(TZDesign.Colors.primary)
+        .tzCard()
     }
 
-    private var participantMenu: some View {
-        Menu {
-            Button("Select all") {
-                selectedCityIDs = Set(cities.map(\.id))
-            }
-            Button("Clear selection") {
-                selectedCityIDs.removeAll()
-            }
-            Divider()
-            ForEach(cities) { city in
-                Button {
-                    if selectedCityIDs.contains(city.id) {
-                        selectedCityIDs.remove(city.id)
-                    } else {
-                        selectedCityIDs.insert(city.id)
-                    }
-                } label: {
-                    Label(
-                        city.personName ?? city.name,
-                        systemImage: selectedCityIDs.contains(city.id) ? "checkmark.circle.fill" : "circle"
-                    )
-                }
-            }
-        } label: {
-            Label("Choose", systemImage: "person.crop.circle.badge.checkmark")
-                .font(.subheadline.weight(.semibold))
-        }
-        .disabled(cities.isEmpty)
-        .accessibilityLabel("Choose meeting participants")
+    static func durationLabel(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        if h == 0 { return "\(m) min" }
+        return m == 0 ? "\(h)h" : "\(h)h \(m)m"
     }
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "calendar.badge.clock")
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
-            Text("Add at least one city to find a time that works for everyone.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 24)
+        TZStateView(
+            title: "Pick at least one person",
+            message: "Choose who's joining above and we'll find times inside everyone's working hours."
+        ) {
+            TZMascot(mood: .thinking, size: 90, animated: false)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var suggestionList: some View {
-        List {
-            Section {
-                ForEach(suggestions) { suggestion in
-                    SuggestionRow(
-                        suggestion: suggestion,
-                        baseTimeZone: baseTimeZone,
-                        baseCityName: baseCityName,
-                        participants: participants,
-                        cachedHolidays: cachedHolidays,
-                        isPro: storeManager.isPro
-                    )
-                }
-            } header: {
-                HStack {
-                    Text("Top suggestions")
-                    Spacer()
-                    Text("\(participants.count) participants")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
+            TZSectionHeader(title: "Suggestions")
+            ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                SuggestionRow(
+                    suggestion: suggestion,
+                    baseTimeZone: baseTimeZone,
+                    baseCityName: baseCityName,
+                    participants: participants,
+                    cachedHolidays: cachedHolidays,
+                    isPro: storeManager.isPro,
+                    isTopPick: index == 0
+                )
+                .tzEntrance(delay: Double(min(index, 5)) * 0.04)
             }
         }
-        .listStyle(.insetGrouped)
     }
 
     private func nextAligned(date: Date, stepMinutes: Int) -> Date {

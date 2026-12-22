@@ -233,3 +233,128 @@ struct TZRowIcon: View {
             .accessibilityHidden(true)
     }
 }
+
+// MARK: - Sheets
+
+extension View {
+    /// Shared look for Form/List based sheets.
+    func tzFormStyle() -> some View {
+        self
+            .font(TZDesign.Typography.body)
+            .tint(TZDesign.Colors.primary)
+            .scrollContentBackground(.hidden)
+            .background(TZDesign.Colors.background.ignoresSafeArea())
+    }
+}
+
+/// A place at the top of a sheet: flag tile, name, details and its local day.
+struct TZPlaceHeader: View {
+    let flag: String
+    let title: String
+    let subtitle: String
+    let timeZone: TimeZone?
+    let tintID: String
+    var now: Date = Date()
+
+    @AppStorage("workStartHour") private var workStartHour: Int = 9
+    @AppStorage("workEndHour") private var workEndHour: Int = 18
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
+            HStack(spacing: TZDesign.Spacing.s) {
+                Text(flag)
+                    .font(.system(size: 30))
+                    .frame(width: 58, height: 58)
+                    .background(TZDesign.Illustration.tint(for: tintID),
+                                in: RoundedRectangle(cornerRadius: TZDesign.Radius.tile, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(TZDesign.Typography.headline)
+                        .foregroundStyle(TZDesign.Colors.label)
+                    Text(subtitle)
+                        .font(TZDesign.Typography.footnote)
+                        .foregroundStyle(TZDesign.Colors.labelSecondary)
+                }
+                Spacer(minLength: 0)
+                if let timeZone {
+                    Text(TimeFormatterService.shared.timeString(from: now, in: timeZone))
+                        .font(TZDesign.Typography.clock)
+                        .foregroundStyle(TZDesign.Colors.label)
+                }
+            }
+            if let timeZone {
+                TZDayRuler(date: now, timeZone: timeZone, workStart: workStartHour, workEnd: workEndHour)
+            }
+        }
+        .tzCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A Pro-only option shown to free users: tapping it opens the paywall.
+struct TZLockedRow: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: TZDesign.Spacing.s) {
+                TZRowIcon(systemImage: systemImage, tint: tint)
+                Text(title)
+                    .foregroundStyle(TZDesign.Colors.label)
+                Spacer()
+                TZProBadge()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(TZDesign.Colors.labelTertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens Pro")
+    }
+}
+
+/// Selectable row with a check circle (groups, participants).
+struct TZCheckRow: View {
+    let leading: String
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: TZDesign.Spacing.s) {
+                Text(leading)
+                Text(title)
+                    .foregroundStyle(TZDesign.Colors.label)
+                Spacer()
+                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20))
+                    .foregroundStyle(isOn ? TZDesign.Colors.primary : TZDesign.Colors.labelTertiary)
+                    .animation(TZDesign.Motion.quick, value: isOn)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// Text field inside a card-like row with a leading icon.
+struct TZFieldRow: View {
+    let placeholder: String
+    @Binding var text: String
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: TZDesign.Spacing.s) {
+            TZRowIcon(systemImage: systemImage, tint: tint)
+            TextField(placeholder, text: $text)
+        }
+    }
+}

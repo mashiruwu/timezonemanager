@@ -258,6 +258,10 @@ private struct WorldCityListRow: View {
         )
         .contentShape(Rectangle())
         .padding(TZDesign.Spacing.m)
+        .contentShape(RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
+        // Tap a card to edit it (swipe still works for pin and edit).
+        .onTapGesture(perform: onEdit)
+        .accessibilityAction(named: "Edit", onEdit)
         .background(TZDesign.Colors.surface, in: RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
         .overlay(rowOverlay)
         .tzElevation()

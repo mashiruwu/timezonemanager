@@ -33,87 +33,91 @@ struct SuggestionRow: View {
     let participants: [MeetingParticipant]
     let cachedHolidays: [String: [Holiday]]
     let isPro: Bool
+    var isTopPick: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(titleForSuggestion())
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.primary)
-                Spacer()
-                
-                Text(suggestion.matchQuality)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(qualityColor)
-            }
-            Text("In working hours for \(suggestion.score)/\(participants.count)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            // Compact participant times row
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(participants) { p in
-                        let inWork = suggestion.inParticipantIDs.contains(p.id)
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(inWork ? Color.green : Color.orange)
-                                .frame(width: 6, height: 6)
-                            Text("\(p.city?.personName ?? p.name): \(timeRangeString(date: suggestion.start, duration: suggestion.durationMinutes, in: p.tz))")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .background(Color.gray.opacity(0.08), in: Capsule())
+        VStack(alignment: .leading, spacing: TZDesign.Spacing.s) {
+            HStack(alignment: .top, spacing: TZDesign.Spacing.xs) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if isTopPick {
+                        Label("Top pick", systemImage: "sparkles")
+                            .font(TZDesign.Typography.sectionCaption)
+                            .foregroundStyle(TZDesign.Colors.primary)
+                            .textCase(.uppercase)
                     }
+                    Text(titleForSuggestion())
+                        .font(TZDesign.Typography.headline)
+                        .foregroundStyle(TZDesign.Colors.label)
+                    Text("Your time · \(baseCityName)")
+                        .font(TZDesign.Typography.caption)
+                        .foregroundStyle(TZDesign.Colors.labelTertiary)
                 }
-                .padding(.top, 2)
+                Spacer()
+                Text(suggestion.matchQuality)
+                    .font(TZDesign.Typography.caption)
+                    .foregroundStyle(qualityColor)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(qualityColor.opacity(0.12), in: Capsule())
             }
-            
+
+            VStack(spacing: 6) {
+                ForEach(participants) { p in
+                    let inWork = suggestion.inParticipantIDs.contains(p.id)
+                    HStack(spacing: TZDesign.Spacing.xs) {
+                        Image(systemName: inWork ? "checkmark.circle.fill" : "moon.zzz.fill")
+                            .foregroundStyle(inWork ? TZDesign.Colors.success : TZDesign.Colors.warning)
+                            .font(.system(size: 14))
+                        Text(p.id == "base" ? "You" : (p.city?.personName ?? p.name))
+                            .font(p.id == "base" ? TZDesign.Typography.subheadlineBold : TZDesign.Typography.subheadline)
+                            .foregroundStyle(TZDesign.Colors.label)
+                            .lineLimit(1)
+                        Spacer()
+                        Text(timeRangeString(date: suggestion.start, duration: suggestion.durationMinutes, in: p.tz))
+                            .font(TZDesign.Typography.subheadline.monospacedDigit())
+                            .foregroundStyle(TZDesign.Colors.labelSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(inWork ? "in working hours" : "outside working hours")
+                }
+            }
+            .padding(TZDesign.Spacing.s)
+            .background(TZDesign.Colors.surfaceSecondary, in: RoundedRectangle(cornerRadius: TZDesign.Radius.tile, style: .continuous))
+
             if isPro {
                 let overlappingHolidays = getHolidaysForSuggestion()
-                if !overlappingHolidays.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(overlappingHolidays, id: \.name) { holiday in
-                            HStack(spacing: 4) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                Text("Holiday in \(holiday.location): \(holiday.name)")
-                            }
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(.purple)
-                        }
-                    }
-                    .padding(.top, 2)
+                ForEach(overlappingHolidays, id: \.name) { holiday in
+                    Label("Holiday for \(holiday.location): \(holiday.name)", systemImage: "party.popper.fill")
+                        .font(TZDesign.Typography.caption)
+                        .foregroundStyle(TZDesign.Colors.info)
                 }
             }
-            
+
             ShareLink(item: generateShareText()) {
-                HStack {
-                    Image(systemName: "square.and.arrow.up")
-                    Text("Share this time")
-                }
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.blue.opacity(0.1), in: Capsule())
-                .foregroundStyle(.blue)
+                Label("Share this time", systemImage: "square.and.arrow.up")
+                    .font(TZDesign.Typography.subheadlineBold)
+                    .foregroundStyle(TZDesign.Colors.primary)
+                    .frame(maxWidth: .infinity, minHeight: TZDesign.Spacing.minTap)
+                    .background(TZDesign.Colors.primarySoft, in: RoundedRectangle(cornerRadius: TZDesign.Radius.tile, style: .continuous))
             }
-            .padding(.top, 4)
         }
-        .padding(.vertical, 6)
+        .tzCard()
+        .overlay(
+            RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous)
+                .stroke(isTopPick ? TZDesign.Colors.primary : .clear, lineWidth: TZDesign.Border.selected)
+        )
     }
 
     private var qualityColor: Color {
-        if suggestion.matchQuality == "Great match" { return .green }
-        if suggestion.matchQuality == "Good match" { return .orange }
-        return .red
+        if suggestion.matchQuality == "Great match" { return TZDesign.Colors.success }
+        if suggestion.matchQuality == "Good match" { return TZDesign.Colors.warning }
+        return TZDesign.Colors.error
     }
 
     private func titleForSuggestion() -> String {
         let startStr = TimeFormatterService.shared.suggestionTitleString(from: suggestion.start, in: baseTimeZone)
         let endStr = TimeFormatterService.shared.timeString(from: suggestion.start.addingTimeInterval(TimeInterval(suggestion.durationMinutes * 60)), in: baseTimeZone)
-        return "\(startStr) - \(endStr) (\(baseCityName))"
+        return "\(startStr) – \(endStr)"
     }
 
     private func timeRangeString(date: Date, duration: Int, in tz: TimeZone) -> String {
@@ -129,7 +133,7 @@ struct SuggestionRow: View {
             let timeStr = TimeFormatterService.shared.suggestionTitleString(from: suggestion.start, in: p.tz)
             text += "\(label): \(timeStr)\n"
         }
-        text += "\nGenerated with TimezoneManager"
+        text += "\nPlanned with Timezone Easy"
         return text
     }
 

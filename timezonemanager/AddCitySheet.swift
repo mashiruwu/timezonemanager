@@ -36,37 +36,73 @@ public struct AddCitySheet: View {
         }
     }
 
+    private static let popularCities = ["London", "New York", "Tokyo", "Lisbon", "Dubai", "Sydney"]
+
+    private var isQueryEmpty: Bool {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var searchList: some View {
         List {
-            searchField
-
-            if let resolutionError {
-                Text(resolutionError)
-                    .font(.subheadline)
-                    .foregroundStyle(.red)
+            Section {
+                searchField
+                    .listRowInsets(EdgeInsets(top: 0, leading: TZDesign.Spacing.screen, bottom: 0, trailing: TZDesign.Spacing.screen))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
 
-            if isResolvingPlace {
-                HStack {
-                    ProgressView()
-                    Text("Finding timezone...")
-                        .foregroundStyle(.secondary)
+            if let resolutionError {
+                Section {
+                    Label(resolutionError, systemImage: "exclamationmark.triangle.fill")
+                        .font(TZDesign.Typography.subheadline)
+                        .foregroundStyle(TZDesign.Colors.error)
                 }
             }
 
-            ForEach(searchModel.results, id: \.self) { result in
-                placeButton(for: result)
+            if isResolvingPlace {
+                Section {
+                    HStack(spacing: TZDesign.Spacing.s) {
+                        ProgressView()
+                        Text("Finding the time zone…")
+                            .foregroundStyle(TZDesign.Colors.labelSecondary)
+                    }
+                }
             }
 
-            if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("Search for a city or place")
-                    .foregroundStyle(.secondary)
-            } else if searchModel.results.isEmpty && !isResolvingPlace {
-                Text("No places found")
-                    .foregroundStyle(.secondary)
+            if isQueryEmpty {
+                Section {
+                    VStack(spacing: TZDesign.Spacing.m) {
+                        TZMascot(mood: .thinking, size: 88, animated: false)
+                        Text("Type a city, then tap it to add.")
+                            .font(TZDesign.Typography.subheadline)
+                            .foregroundStyle(TZDesign.Colors.labelSecondary)
+                        FlowChips(items: Self.popularCities) { searchText = $0 }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, TZDesign.Spacing.m)
+                    .listRowBackground(Color.clear)
+                } header: {
+                    TZSectionHeader(title: "Popular")
+                }
+            } else if !searchModel.results.isEmpty {
+                Section {
+                    ForEach(searchModel.results, id: \.self) { result in
+                        placeButton(for: result)
+                    }
+                } header: {
+                    TZSectionHeader(title: "Places")
+                }
+            } else if !isResolvingPlace {
+                Section {
+                    Text("No places found. Try the city name in English.")
+                        .font(TZDesign.Typography.subheadline)
+                        .foregroundStyle(TZDesign.Colors.labelSecondary)
+                }
             }
         }
-        .navigationTitle("Add City")
+        .tzFormStyle()
+        .navigationTitle("Add a city")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
@@ -77,115 +113,136 @@ public struct AddCitySheet: View {
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-            TextField("Search city or country", text: $searchText)
+                .foregroundStyle(TZDesign.Colors.labelTertiary)
+            TextField("Search a city or country", text: $searchText)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
+                .submitLabel(.search)
             if !searchText.isEmpty {
                 Button {
                     searchText = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(TZDesign.Colors.labelTertiary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.vertical, 6)
+        .font(TZDesign.Typography.body)
+        .padding(.horizontal, TZDesign.Spacing.m)
+        .frame(minHeight: TZDesign.Spacing.primaryControl)
+        .background(TZDesign.Colors.surface, in: RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous)
+            .stroke(TZDesign.Colors.separator, lineWidth: TZDesign.Border.hairline))
     }
 
     private func placeButton(for result: MKLocalSearchCompletion) -> some View {
         Button {
             resolve(result)
         } label: {
-            HStack {
-                VStack(alignment: .leading) {
+            HStack(spacing: TZDesign.Spacing.s) {
+                TZRowIcon(systemImage: "mappin", tint: TZDesign.Illustration.tint(for: result.title))
+                VStack(alignment: .leading, spacing: 2) {
                     Text(result.title)
-                        .foregroundStyle(.primary)
-                    Text(result.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(TZDesign.Typography.headline)
+                        .foregroundStyle(TZDesign.Colors.label)
+                    if !result.subtitle.isEmpty {
+                        Text(result.subtitle)
+                            .font(TZDesign.Typography.footnote)
+                            .foregroundStyle(TZDesign.Colors.labelSecondary)
+                    }
                 }
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(TZDesign.Colors.primary)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(isResolvingPlace)
     }
 
     private func detailsForm(for place: ResolvedPlace) -> some View {
-        Form {
-            Section(header: Text("Location")) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(displayFlag(for: place))
-                        Text("\(place.city), \(place.country)")
-                    }
-                    if let tz = TimeZone(identifier: place.timeZoneId) {
-                        Text("\(place.timeZoneId) • \(TimeFormatterService.shared.gmtOffsetString(timeZone: tz, at: now))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+        VStack(spacing: 0) {
+            Form {
+                Section {
+                    TZPlaceHeader(
+                        flag: currentEmoji(for: place),
+                        title: personName.isEmpty ? place.city : personName,
+                        subtitle: personName.isEmpty ? place.country : "\(place.city), \(place.country)",
+                        timeZone: TimeZone(identifier: place.timeZoneId),
+                        tintID: place.timeZoneId,
+                        now: now
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
-            }
 
-            Section(header: Text("Personalize")) {
-                if storeManager.hasAccess(to: .personalizeCity) {
-                    TextField("Person name (optional)", text: $personName)
-                        .textContentType(.name)
-                    TextField("Emoji (optional)", text: $customEmoji)
-                } else {
-                    Button {
-                        showPaywall = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "lock.fill")
-                                .foregroundStyle(.secondary)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Person name and emoji")
-                                    .foregroundStyle(.primary)
-                                Text("Pro Feature")
-                                    .font(.caption)
-                                    .foregroundStyle(.purple)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                Section {
+                    if storeManager.hasAccess(to: .personalizeCity) {
+                        TZFieldRow(placeholder: "Person's name (optional)", text: $personName,
+                                   systemImage: "person.fill", tint: TZDesign.Illustration.lavender)
+                            .textContentType(.name)
+                        TZFieldRow(placeholder: "Emoji (optional)", text: $customEmoji,
+                                   systemImage: "face.smiling", tint: TZDesign.Illustration.butter)
+                    } else {
+                        TZLockedRow(title: "Add a name and emoji", systemImage: "person.fill",
+                                    tint: TZDesign.Illustration.lavender) {
+                            showPaywall = true
                         }
                     }
-                    .buttonStyle(.plain)
+                } header: {
+                    TZSectionHeader(title: "Who is there?")
+                } footer: {
+                    Text("Add a name to see \"Ana\" instead of \"São Paulo\".")
+                        .font(TZDesign.Typography.footnote)
                 }
             }
+            .tzFormStyle()
+
+            Button("Add \(personName.isEmpty ? place.city : personName)") {
+                addCity(place)
+            }
+            .buttonStyle(TZPrimaryButtonStyle())
+            .padding(.horizontal, TZDesign.Spacing.screen)
+            .padding(.vertical, TZDesign.Spacing.s)
+            .background(TZDesign.Colors.background)
         }
         .navigationTitle("Details")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showPaywall) {
-            ProPaywallView(contextText: "Personalization is a Pro feature.")
+            ProPaywallView(contextText: "Names and emoji are part of Pro.")
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Back") { selectedPlace = nil }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Add") {
-                    let trimmedName = personName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let trimmedEmoji = customEmoji.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let city = City(
-                        name: place.city,
-                        country: place.country,
-                        timeZoneId: place.timeZoneId,
-                        personName: trimmedName.isEmpty ? nil : trimmedName,
-                        emoji: trimmedEmoji.isEmpty ? displayFlag(for: place) : trimmedEmoji
-                    )
-                    onSelect(city)
-                    dismiss()
+                Button {
+                    selectedPlace = nil
+                } label: {
+                    Label("Back", systemImage: "chevron.left")
                 }
             }
         }
+    }
+
+    private func currentEmoji(for place: ResolvedPlace) -> String {
+        let trimmed = customEmoji.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? displayFlag(for: place) : trimmed
+    }
+
+    private func addCity(_ place: ResolvedPlace) {
+        let trimmedName = personName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let city = City(
+            name: place.city,
+            country: place.country,
+            timeZoneId: place.timeZoneId,
+            personName: trimmedName.isEmpty ? nil : trimmedName,
+            emoji: currentEmoji(for: place)
+        )
+        onSelect(city)
+        dismiss()
     }
 
     private func resolve(_ result: MKLocalSearchCompletion) {
@@ -204,6 +261,21 @@ public struct AddCitySheet: View {
 
     private func displayFlag(for place: ResolvedPlace) -> String {
         CountryService.shared.flag(forCountryCode: place.countryCode)
+    }
+}
+
+/// Wrapping row of small pills.
+private struct FlowChips: View {
+    let items: [String]
+    let onTap: (String) -> Void
+
+    var body: some View {
+        let columns = [GridItem(.adaptive(minimum: 96), spacing: TZDesign.Spacing.xs)]
+        LazyVGrid(columns: columns, spacing: TZDesign.Spacing.xs) {
+            ForEach(items, id: \.self) { item in
+                TZPill(title: item, isSelected: false) { onTap(item) }
+            }
+        }
     }
 }
 

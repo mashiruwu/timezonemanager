@@ -20,141 +20,118 @@ public struct EditCitySheet: View {
 
     public var body: some View {
         NavigationStack {
-            Form {
-                Section(header: Text("Location")) {
-                    HStack {
-                        Text(draft.emoji ?? CountryService.shared.flag(for: draft.timeZoneId))
-                        Text("\(draft.name), \(draft.country)")
+            VStack(spacing: 0) {
+                Form {
+                    Section {
+                        TZPlaceHeader(
+                            flag: draft.emoji ?? CountryService.shared.flag(for: draft.timeZoneId),
+                            title: (draft.personName ?? "").isEmpty ? draft.name : draft.personName!,
+                            subtitle: (draft.personName ?? "").isEmpty ? draft.country : "\(draft.name), \(draft.country)",
+                            timeZone: TimeZone(identifier: draft.timeZoneId),
+                            tintID: draft.id.uuidString
+                        )
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     }
-                }
 
-                Section(header: Text("Personalize")) {
-                    if storeManager.hasAccess(to: .personalizeCity) {
-                        TextField("Person Name", text: Binding(
-                            get: { draft.personName ?? "" },
-                            set: { draft.personName = $0.isEmpty ? nil : $0 }
-                        ))
-                        TextField("Emoji", text: Binding(
-                            get: { draft.emoji ?? "" },
-                            set: { draft.emoji = $0.isEmpty ? nil : $0 }
-                        ))
-                        
-                        if !appData.groups.isEmpty {
-                            NavigationLink("Manage Groups") {
-                                List {
-                                    ForEach(appData.groups) { group in
-                                        Button {
-                                            if selectedGroupIDs.contains(group.id) {
-                                                selectedGroupIDs.remove(group.id)
+                    Section {
+                        if storeManager.hasAccess(to: .personalizeCity) {
+                            TZFieldRow(placeholder: "Person's name", text: Binding(
+                                get: { draft.personName ?? "" },
+                                set: { draft.personName = $0.isEmpty ? nil : $0 }
+                            ), systemImage: "person.fill", tint: TZDesign.Illustration.lavender)
+                            TZFieldRow(placeholder: "Emoji", text: Binding(
+                                get: { draft.emoji ?? "" },
+                                set: { draft.emoji = $0.isEmpty ? nil : $0 }
+                            ), systemImage: "face.smiling", tint: TZDesign.Illustration.butter)
+                        } else {
+                            TZLockedRow(title: "Name, emoji and groups", systemImage: "person.fill",
+                                        tint: TZDesign.Illustration.lavender) {
+                                paywallContextText = "Personalize your people and places with Pro."
+                                showPaywall = true
+                            }
+                        }
+                    } header: {
+                        TZSectionHeader(title: "Personalize")
+                    }
+
+                    if storeManager.hasAccess(to: .personalizeCity) && !appData.groups.isEmpty {
+                        Section {
+                            ForEach(appData.groups) { group in
+                                TZCheckRow(leading: group.emoji ?? "📁", title: group.name,
+                                           isOn: selectedGroupIDs.contains(group.id)) {
+                                    if selectedGroupIDs.contains(group.id) {
+                                        selectedGroupIDs.remove(group.id)
+                                    } else {
+                                        selectedGroupIDs.insert(group.id)
+                                    }
+                                }
+                            }
+                        } header: {
+                            TZSectionHeader(title: "Groups")
+                        }
+                    }
+
+                    Section {
+                        if storeManager.hasAccess(to: .availabilityNotifications) {
+                            Toggle(isOn: Binding(
+                                get: { draft.notifyWhenAvailable },
+                                set: { newValue in
+                                    if newValue {
+                                        Task {
+                                            let authorized = (try? await NotificationService.shared.requestAuthorization()) ?? false
+                                            if authorized {
+                                                draft.notifyWhenAvailable = true
+                                                showSettingsAlert = false
                                             } else {
-                                                selectedGroupIDs.insert(group.id)
-                                            }
-                                        } label: {
-                                            HStack {
-                                                Text(group.emoji ?? "📁")
-                                                Text(group.name)
-                                                    .foregroundColor(.primary)
-                                                Spacer()
-                                                if selectedGroupIDs.contains(group.id) {
-                                                    Image(systemName: "checkmark")
-                                                        .foregroundColor(.blue)
-                                                }
+                                                showSettingsAlert = true
                                             }
                                         }
+                                    } else {
+                                        draft.notifyWhenAvailable = false
                                     }
                                 }
-                                .navigationTitle("Assign Groups")
-                            }
-                        }
-                    } else {
-                        Button {
-                            paywallContextText = "Personalize your cities with Pro."
-                            showPaywall = true
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "lock.fill")
-                                    .foregroundStyle(.secondary)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("Person name, emoji, groups")
-                                        .foregroundStyle(.primary)
-                                    Text("Pro Feature")
-                                        .font(.caption)
-                                        .foregroundStyle(.purple)
+                            )) {
+                                Label { Text("Alert when they start work") } icon: {
+                                    TZRowIcon(systemImage: "bell.fill", tint: TZDesign.Illustration.peach)
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                            }
+
+                            if showSettingsAlert {
+                                Label("Notifications are off. Turn them on in iOS Settings.", systemImage: "exclamationmark.triangle.fill")
+                                    .font(TZDesign.Typography.footnote)
+                                    .foregroundStyle(TZDesign.Colors.error)
+                            }
+                        } else {
+                            TZLockedRow(title: "Alert when they start work", systemImage: "bell.fill",
+                                        tint: TZDesign.Illustration.peach) {
+                                paywallContextText = "Get a heads-up when someone starts their workday with Pro."
+                                showPaywall = true
                             }
                         }
-                        .buttonStyle(.plain)
+                    } header: {
+                        TZSectionHeader(title: "Notifications")
                     }
                 }
-                
-                Section(header: Text("Notifications")) {
-                    if storeManager.hasAccess(to: .availabilityNotifications) {
-                        Toggle("Notify when available", isOn: Binding(
-                            get: { draft.notifyWhenAvailable },
-                            set: { newValue in
-                                if newValue {
-                                    Task {
-                                        let authorized = (try? await NotificationService.shared.requestAuthorization()) ?? false
-                                        if authorized {
-                                            draft.notifyWhenAvailable = true
-                                            showSettingsAlert = false
-                                        } else {
-                                            showSettingsAlert = true
-                                        }
-                                    }
-                                } else {
-                                    draft.notifyWhenAvailable = false
-                                }
-                            }
-                        ))
-                        
-                        if showSettingsAlert {
-                            Text("Notifications are disabled. Please enable them in iOS Settings.")
-                                .font(.caption)
-                                .foregroundColor(.red)
-                        }
-                    } else {
-                        Button {
-                            paywallContextText = "Availability notifications are a Pro feature. Unlock Pro to get notified when your contacts are available."
-                            showPaywall = true
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "bell.fill")
-                                    .foregroundStyle(.secondary)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("Notify when available")
-                                        .foregroundStyle(.primary)
-                                    Text("Pro Feature")
-                                        .font(.caption)
-                                        .foregroundStyle(.purple)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
+                .tzFormStyle()
+
+                Button("Save") {
+                    saveChanges()
+                    dismiss()
                 }
+                .buttonStyle(TZPrimaryButtonStyle())
+                .padding(.horizontal, TZDesign.Spacing.screen)
+                .padding(.vertical, TZDesign.Spacing.s)
+                .background(TZDesign.Colors.background)
             }
-            .navigationTitle("Edit Details")
+            .navigationTitle("Edit")
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showPaywall) {
                 ProPaywallView(contextText: paywallContextText)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        saveChanges()
-                        dismiss()
-                    }
                 }
             }
             .onAppear(perform: loadGroupSelectionIfNeeded)

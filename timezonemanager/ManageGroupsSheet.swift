@@ -11,47 +11,54 @@ struct ManageGroupsSheet: View {
         NavigationStack {
             List {
                 if appData.groups.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "folder.badge.plus")
-                            .font(.system(size: 40))
-                            .foregroundColor(.secondary)
-                        Text("No Groups Yet")
-                            .font(.headline)
-                        Text("Create groups like 'Work' or 'Family' to organize your cities.")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                    TZStateView(
+                        title: "No groups yet",
+                        message: "Make groups like Work or Family to filter your list in one tap.",
+                        primaryTitle: "Create a group",
+                        primaryAction: { showCreateGroup = true }
+                    ) {
+                        TZMascot(mood: .greeting, size: 90)
                     }
-                    .padding(.vertical, 32)
-                    .frame(maxWidth: .infinity)
+                    .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 } else {
-                    ForEach(appData.groups) { group in
-                        Button {
-                            groupToEdit = group
-                        } label: {
-                            HStack {
-                                Text(group.emoji ?? "📁")
-                                Text(group.name)
-                                    .foregroundColor(.primary)
-                                Spacer()
-                                Text("\(group.cityIDs.count) cities")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                    Section {
+                        ForEach(appData.groups) { group in
+                            Button {
+                                groupToEdit = group
+                            } label: {
+                                HStack(spacing: TZDesign.Spacing.s) {
+                                    Text(group.emoji ?? "📁")
+                                        .frame(width: 30, height: 30)
+                                        .background(TZDesign.Illustration.tint(for: group.id.uuidString),
+                                                    in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    Text(group.name)
+                                        .foregroundStyle(TZDesign.Colors.label)
+                                    Spacer()
+                                    Text(group.cityIDs.count == 1 ? "1 place" : "\(group.cityIDs.count) places")
+                                        .font(TZDesign.Typography.caption)
+                                        .foregroundStyle(TZDesign.Colors.labelTertiary)
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(TZDesign.Colors.labelTertiary)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .onDelete { offsets in
+                            for offset in offsets {
+                                appData.deleteGroup(id: appData.groups[offset].id)
                             }
                         }
-                    }
-                    .onDelete { offsets in
-                        for offset in offsets {
-                            appData.deleteGroup(id: appData.groups[offset].id)
-                        }
+                    } footer: {
+                        Text("Swipe left on a group to delete it.")
+                            .font(TZDesign.Typography.footnote)
                     }
                 }
             }
-            .navigationTitle("Manage Groups")
+            .tzFormStyle()
+            .navigationTitle("Groups")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -63,6 +70,7 @@ struct ManageGroupsSheet: View {
                     } label: {
                         Image(systemName: "plus")
                     }
+                    .accessibilityLabel("New group")
                 }
             }
             .sheet(isPresented: $showCreateGroup) {
@@ -87,35 +95,35 @@ struct GroupFormSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(header: Text("Group Info")) {
-                    TextField("Group Name (e.g. Work)", text: $name)
-                    TextField("Emoji (optional)", text: $emoji)
+                Section {
+                    TZFieldRow(placeholder: "Name, e.g. Work", text: $name,
+                               systemImage: "folder.fill", tint: TZDesign.Illustration.mint)
+                    TZFieldRow(placeholder: "Emoji (optional)", text: $emoji,
+                               systemImage: "face.smiling", tint: TZDesign.Illustration.butter)
+                } header: {
+                    TZSectionHeader(title: "Group")
                 }
-                
-                Section(header: Text("Cities")) {
+
+                Section {
                     ForEach(appData.cities) { city in
-                        Button {
+                        TZCheckRow(
+                            leading: city.emoji ?? CountryService.shared.flag(for: city.timeZoneId),
+                            title: (city.personName ?? "").isEmpty ? city.name : "\(city.personName!) · \(city.name)",
+                            isOn: selectedCityIDs.contains(city.id)
+                        ) {
                             if selectedCityIDs.contains(city.id) {
                                 selectedCityIDs.remove(city.id)
                             } else {
                                 selectedCityIDs.insert(city.id)
                             }
-                        } label: {
-                            HStack {
-                                Text(city.emoji ?? CountryService.shared.flag(for: city.timeZoneId))
-                                Text(city.name)
-                                    .foregroundColor(.primary)
-                                Spacer()
-                                if selectedCityIDs.contains(city.id) {
-                                    Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
-                                }
-                            }
                         }
                     }
+                } header: {
+                    TZSectionHeader(title: "Who's in it")
                 }
             }
-            .navigationTitle(groupToEdit == nil ? "New Group" : "Edit Group")
+            .tzFormStyle()
+            .navigationTitle(groupToEdit == nil ? "New group" : "Edit group")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -124,7 +132,7 @@ struct GroupFormSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         let finalEmoji = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
-                        var newGroup = CityGroup(
+                        let newGroup = CityGroup(
                             id: groupToEdit?.id ?? UUID(),
                             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
                             emoji: finalEmoji.isEmpty ? nil : finalEmoji,

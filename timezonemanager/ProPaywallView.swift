@@ -4,140 +4,89 @@ import StoreKit
 struct ProPaywallView: View {
     @EnvironmentObject var storeManager: StoreManager
     @Environment(\.dismiss) private var dismiss
-    
+
     var contextText: String?
-    
+
+    private let perks: [(icon: String, title: String, detail: String, tint: Color)] = [
+        ("infinity", "Unlimited people & places", "Free keeps up to 5.", TZDesign.Illustration.lavender),
+        ("person.2.fill", "Names, emoji and groups", "See Ana, not São Paulo. Filter by Work or Family.", TZDesign.Illustration.mint),
+        ("clock.badge.checkmark", "Live availability", "\"Available for another 3h\" on every card.", TZDesign.Illustration.butter),
+        ("bell.fill", "Start-of-work alerts", "A heads-up when someone starts their day.", TZDesign.Illustration.peach),
+        ("party.popper.fill", "Local holidays", "Know before you book a call on a day off.", TZDesign.Illustration.lavender),
+        ("nosign", "No ads", "A cleaner screen, forever.", TZDesign.Illustration.mint)
+    ]
+
     var body: some View {
         NavigationStack {
-            ZStack {
-                // Background Gradient
-                LinearGradient(
-                    colors: [Color.purple.opacity(0.8), Color.indigo.opacity(0.9)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-                
-                VStack(spacing: 24) {
-                    Spacer()
-                    
-                    VStack(spacing: 8) {
-                        Text("Timezone Manager Pro")
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                            .foregroundColor(.white)
-                            .multilineTextAlignment(.center)
-                        
-                        Text("One purchase. Yours forever.")
-                            .font(.headline)
-                            .foregroundColor(.white.opacity(0.9))
-                    }
-                    
-                    if let contextText = contextText {
-                        Text(contextText)
-                            .font(.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Capsule())
-                    }
-                    
-                    // Glassmorphism Card
-                    VStack(alignment: .leading, spacing: 20) {
-                        FeatureRow(icon: "infinity", text: "Unlimited cities")
-                        FeatureRow(icon: "folder", text: "Groups")
-                        FeatureRow(icon: "calendar.badge.exclamationmark", text: "Local holidays")
-                        FeatureRow(icon: "bell", text: "Smart availability notifications")
-                        FeatureRow(icon: "nosign", text: "No ads")
-                    }
-                    .padding(24)
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
-                    .padding(.horizontal, 24)
-                    
-                    Spacer()
-                    
-                    if storeManager.isPro {
-                        Text("You are a Pro user! 🎉")
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                        
-                        Button("Dismiss") {
-                            dismiss()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.white)
-                        .foregroundColor(.purple)
-                    } else if let product = storeManager.products.first {
-                        if storeManager.isPurchasing {
-                            ProgressView()
-                                .progressViewStyle(.circular)
-                                .tint(.white)
-                                .padding()
-                        } else {
-                            Button {
-                                Task {
-                                    await storeManager.purchase(product)
-                                }
-                            } label: {
-                                Text("Unlock Pro — \(product.displayPrice)")
-                                    .font(.headline)
-                                    .frame(maxWidth: .infinity)
-                                    .padding()
-                                    .background(Color.white)
-                                    .foregroundColor(.purple)
-                                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                    .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 3)
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: TZDesign.Spacing.l) {
+                        hero
+
+                        VStack(spacing: TZDesign.Spacing.xs) {
+                            HStack(spacing: 6) {
+                                Text("Timezone Easy")
+                                    .font(TZDesign.Typography.title)
+                                    .foregroundStyle(TZDesign.Colors.label)
+                                TZProBadge()
                             }
-                            .padding(.horizontal, 24)
+                            Text("One purchase. Yours forever. No subscription.")
+                                .font(TZDesign.Typography.subheadline)
+                                .foregroundStyle(TZDesign.Colors.labelSecondary)
                         }
-                        
-                        if let error = storeManager.purchaseError {
-                            Text(error)
-                                .font(.caption)
-                                .foregroundColor(.red.opacity(0.9))
+                        .multilineTextAlignment(.center)
+
+                        if let contextText {
+                            Label(contextText, systemImage: "lock.open.fill")
+                                .font(TZDesign.Typography.subheadlineBold)
+                                .foregroundStyle(TZDesign.Colors.primary)
+                                .padding(.horizontal, TZDesign.Spacing.m)
+                                .padding(.vertical, TZDesign.Spacing.xs)
+                                .background(TZDesign.Colors.primarySoft, in: Capsule())
                                 .multilineTextAlignment(.center)
-                                .padding(.horizontal)
                         }
-                        
-                        if let message = storeManager.restoreMessage {
-                            Text(message)
-                                .font(.caption)
-                                .foregroundColor(.green.opacity(0.9))
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal)
-                        }
-                        
-                        Button("Restore Purchases") {
-                            Task {
-                                await storeManager.restorePurchases()
-                            }
-                        }
-                        .font(.footnote.weight(.medium))
-                        .foregroundColor(.white.opacity(0.9))
-                        .padding(.bottom, 16)
-                    } else {
-                        ProgressView("Loading...")
-                            .tint(.white)
-                            .foregroundColor(.white)
-                            .onAppear {
-                                Task {
-                                    await storeManager.requestProducts()
+
+                        VStack(alignment: .leading, spacing: TZDesign.Spacing.m) {
+                            ForEach(perks, id: \.title) { perk in
+                                HStack(alignment: .top, spacing: TZDesign.Spacing.s) {
+                                    TZRowIcon(systemImage: perk.icon, tint: perk.tint)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(perk.title)
+                                            .font(TZDesign.Typography.headline)
+                                            .foregroundStyle(TZDesign.Colors.label)
+                                        Text(perk.detail)
+                                            .font(TZDesign.Typography.footnote)
+                                            .foregroundStyle(TZDesign.Colors.labelSecondary)
+                                    }
+                                    Spacer(minLength: 0)
                                 }
+                                .accessibilityElement(children: .combine)
                             }
+                        }
+                        .tzCard(padding: TZDesign.Spacing.l)
                     }
+                    .padding(.horizontal, TZDesign.Spacing.screen)
+                    .padding(.bottom, TZDesign.Spacing.l)
                 }
+
+                purchaseArea
+                    .padding(.horizontal, TZDesign.Spacing.screen)
+                    .padding(.top, TZDesign.Spacing.s)
+                    .padding(.bottom, TZDesign.Spacing.xs)
+                    .background(TZDesign.Colors.background)
             }
+            .background(TZDesign.Colors.background.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: { dismiss() }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.white.opacity(0.8))
-                            .font(.title3)
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(TZDesign.Colors.labelSecondary)
                     }
+                    .accessibilityLabel("Close")
                 }
             }
             .onChange(of: storeManager.isPro) { isPro in
@@ -147,22 +96,72 @@ struct ProPaywallView: View {
             }
         }
     }
-}
 
-struct FeatureRow: View {
-    let icon: String
-    let text: String
-    
-    var body: some View {
-        HStack(spacing: 16) {
-            Image(systemName: icon)
-                .foregroundColor(.white)
-                .font(.title2)
-                .frame(width: 32)
-            Text(text)
-                .font(.system(size: 18, weight: .medium, design: .rounded))
-                .foregroundColor(.white)
-            Spacer()
+    private var hero: some View {
+        ZStack(alignment: .bottom) {
+            TZSkyArtwork(hour: 9.5)
+                .frame(height: 170)
+                .clipShape(RoundedRectangle(cornerRadius: TZDesign.Radius.largeTile, style: .continuous))
+            TZMascot(mood: .celebrating, size: 120)
+                .offset(y: 28)
+        }
+        .padding(.bottom, 28)
+        .padding(.top, TZDesign.Spacing.xs)
+    }
+
+    @ViewBuilder
+    private var purchaseArea: some View {
+        VStack(spacing: TZDesign.Spacing.xs) {
+            if storeManager.isPro {
+                Label("You're Pro. Thank you!", systemImage: "checkmark.seal.fill")
+                    .font(TZDesign.Typography.headline)
+                    .foregroundStyle(TZDesign.Colors.success)
+                Button("Done") { dismiss() }
+                    .buttonStyle(TZPrimaryButtonStyle())
+            } else if let product = storeManager.products.first {
+                Button {
+                    Task { await storeManager.purchase(product) }
+                } label: {
+                    if storeManager.isPurchasing {
+                        ProgressView().tint(TZDesign.Colors.onPrimary)
+                    } else {
+                        Text("Unlock Pro · \(product.displayPrice)")
+                    }
+                }
+                .buttonStyle(TZPrimaryButtonStyle())
+                .disabled(storeManager.isPurchasing)
+
+                if let error = storeManager.purchaseError {
+                    Text(error)
+                        .font(TZDesign.Typography.caption)
+                        .foregroundStyle(TZDesign.Colors.error)
+                        .multilineTextAlignment(.center)
+                }
+                if let message = storeManager.restoreMessage {
+                    Text(message)
+                        .font(TZDesign.Typography.caption)
+                        .foregroundStyle(TZDesign.Colors.success)
+                        .multilineTextAlignment(.center)
+                }
+
+                Button("Restore purchases") {
+                    Task { await storeManager.restorePurchases() }
+                }
+                .font(TZDesign.Typography.subheadlineBold)
+                .foregroundStyle(TZDesign.Colors.labelSecondary)
+                .frame(minHeight: TZDesign.Spacing.minTap)
+            } else {
+                HStack(spacing: TZDesign.Spacing.s) {
+                    ProgressView()
+                    Text("Loading price…")
+                        .font(TZDesign.Typography.subheadline)
+                        .foregroundStyle(TZDesign.Colors.labelSecondary)
+                }
+                .frame(minHeight: TZDesign.Spacing.primaryControl)
+                .task {
+                    await storeManager.requestProducts()
+                }
+            }
         }
     }
 }
