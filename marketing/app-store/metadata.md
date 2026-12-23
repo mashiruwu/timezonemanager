@@ -4,9 +4,11 @@ Paste each block into App Store Connect for its language. Subtitles stay under 3
 
 ## English (U.S.)
 
-**Subtitle:** World clock for your people
+**Name:** Timezone Easy: World Clock
 
-**Keywords:** time zone,world clock,meeting planner,timezone converter,remote team,utc,gmt,friends,travel,widget
+**Subtitle:** Local time for your people
+
+**Keywords:** time zone,meeting planner,timezone converter,remote team,utc,gmt,friends,travel,widget,global,cities
 
 **What's New**
 
@@ -44,15 +46,16 @@ PRO, ONE PURCHASE
 • Live availability: "Working · 3h left"
 • Start-of-work alerts
 • Hints for big dates like Christmas and New Year
-• No ads
 One purchase, yours forever. No subscription.
 ```
 
 ## Portuguese (Brazil)
 
-**Subtitle:** Relógio mundial da sua turma
+**Name:** Timezone Easy: Relógio Mundial
 
-**Keywords:** fuso horário,relógio mundial,reunião,conversor de fuso,equipe remota,utc,gmt,viagem,widget,amigos
+**Subtitle:** A hora certa da sua turma
+
+**Keywords:** fuso horário,reunião,conversor de fuso,equipe remota,utc,gmt,viagem,widget,amigos,cidades,horas
 
 **What's New**
 
@@ -90,15 +93,16 @@ PRO, UMA COMPRA SÓ
 • Disponibilidade ao vivo: "Trabalhando · faltam 3h"
 • Aviso de início do expediente
 • Aviso de datas grandes como Natal e Ano-Novo
-• Sem anúncios
 Uma compra, seu para sempre. Sem assinatura.
 ```
 
 ## Spanish (Spain and Mexico)
 
-**Subtitle:** Reloj mundial de tu gente
+**Name:** Timezone Easy: Reloj Mundial
 
-**Keywords:** zona horaria,reloj mundial,reuniones,conversor de hora,equipo remoto,utc,gmt,viaje,amigos,widget
+**Subtitle:** La hora local de tu gente
+
+**Keywords:** zona horaria,reuniones,conversor de hora,equipo remoto,utc,gmt,viaje,amigos,widget,ciudades,horas
 
 **What's New**
 
@@ -136,7 +140,6 @@ PRO, UN SOLO PAGO
 • Disponibilidad en vivo: "Trabajando · quedan 3 h"
 • Aviso de inicio de jornada
 • Aviso de fechas importantes como Navidad y Año Nuevo
-• Sin anuncios
 Un solo pago, tuyo para siempre. Sin suscripción.
 ```
 

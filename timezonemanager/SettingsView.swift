@@ -103,6 +103,9 @@ struct SettingsView: View {
                             Label { Text("Restore purchases").foregroundStyle(TZDesign.Colors.label) } icon: { TZRowIcon(systemImage: "arrow.clockwise", tint: TZDesign.Illustration.mint) }
                         }
                     }
+                    Link(destination: URL(string: "https://github.com/mashiruwu/timezonemanager/blob/main/PRIVACY.md")!) {
+                        Label { Text("Privacy policy").foregroundStyle(TZDesign.Colors.label) } icon: { TZRowIcon(systemImage: "hand.raised.fill", tint: TZDesign.Illustration.lavender) }
+                    }
                     HStack {
                         Label { Text("Version") } icon: { TZRowIcon(systemImage: "info", tint: TZDesign.Illustration.butter) }
                         Spacer()
@@ -161,7 +164,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             proPerk("Unlimited people & places")
                             proPerk("Groups, holidays and smart alerts")
-                            proPerk("Live availability and no ads")
+                            proPerk(AdMobConfig.isConfigured ? "Live availability and no ads" : "Live availability")
                         }
                     }
                     Spacer(minLength: 0)

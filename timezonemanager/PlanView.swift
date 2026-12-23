@@ -117,6 +117,7 @@ struct PlanView: View {
                         if hours != 48 { Spacer(minLength: 0) }
                     }
                 }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // five labels share one line
                 .accessibilityHidden(true)
             }
 

@@ -284,14 +284,17 @@ public struct AddCitySheet: View {
 private struct FlowChips: View {
     let items: [String]
     let onTap: (String) -> Void
+    @ScaledMetric(relativeTo: .subheadline) private var chipWidth: CGFloat = 96
 
     var body: some View {
-        let columns = [GridItem(.adaptive(minimum: 96), spacing: TZDesign.Spacing.xs)]
+        let columns = [GridItem(.adaptive(minimum: chipWidth), spacing: TZDesign.Spacing.xs)]
         LazyVGrid(columns: columns, spacing: TZDesign.Spacing.xs) {
             ForEach(items, id: \.self) { item in
                 TZPill(title: LocalizedStringKey(item), isSelected: false) { onTap(item) }
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 

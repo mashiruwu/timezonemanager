@@ -4,24 +4,30 @@ import StoreKit
 struct ProPaywallView: View {
     @EnvironmentObject var storeManager: StoreManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var contextText: LocalizedStringKey?
 
-    private let perks: [(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey, tint: Color)] = [
-        ("infinity", "Unlimited people & places", "Free keeps up to 5.", TZDesign.Illustration.lavender),
-        ("person.2.fill", "Names, emoji and groups", "See Ana, not São Paulo. Filter by Work or Family.", TZDesign.Illustration.mint),
-        ("clock.badge.checkmark", "Live availability", "\"Working · 3h left\" right on each card.", TZDesign.Illustration.butter),
-        ("bell.fill", "Start-of-work alerts", "A heads-up when someone starts their day.", TZDesign.Illustration.peach),
-        ("party.popper.fill", "Holiday hints", "Flags big dates like Christmas and New Year.", TZDesign.Illustration.lavender),
-        ("nosign", "No ads", "A cleaner screen, forever.", TZDesign.Illustration.mint)
-    ]
+    private var perks: [(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey, tint: Color)] {
+        // Only sell "No ads" in builds that show ads.
+        let ads: [(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey, tint: Color)] = AdMobConfig.isConfigured
+            ? [("nosign", "No ads", "A cleaner screen, forever.", TZDesign.Illustration.mint)] : []
+        return [
+            ("infinity", "Unlimited people & places", "Free keeps up to 5.", TZDesign.Illustration.lavender),
+            ("person.2.fill", "Names, emoji and groups", "See Ana, not São Paulo. Filter by Work or Family.", TZDesign.Illustration.mint),
+            ("clock.badge.checkmark", "Live availability", "\"Working · 3h left\" right on each card.", TZDesign.Illustration.butter),
+            ("bell.fill", "Start-of-work alerts", "A heads-up when someone starts their day.", TZDesign.Illustration.peach),
+            ("party.popper.fill", "Holiday hints", "Flags big dates like Christmas and New Year.", TZDesign.Illustration.lavender)
+        ] + ads
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: TZDesign.Spacing.l) {
-                        hero
+                        // At accessibility sizes the text needs the room more than the picture.
+                        if !typeSize.isAccessibilitySize { hero }
 
                         VStack(spacing: TZDesign.Spacing.xs) {
                             HStack(spacing: 6) {
@@ -42,7 +48,7 @@ struct ProPaywallView: View {
                                 .foregroundStyle(TZDesign.Colors.primary)
                                 .padding(.horizontal, TZDesign.Spacing.m)
                                 .padding(.vertical, TZDesign.Spacing.xs)
-                                .background(TZDesign.Colors.primarySoft, in: Capsule())
+                                .background(TZDesign.Colors.primarySoft, in: RoundedRectangle(cornerRadius: TZDesign.Radius.card, style: .continuous))
                                 .multilineTextAlignment(.center)
                         }
 
@@ -70,6 +76,7 @@ struct ProPaywallView: View {
                 }
 
                 purchaseArea
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .padding(.horizontal, TZDesign.Spacing.screen)
                     .padding(.top, TZDesign.Spacing.s)
                     .padding(.bottom, TZDesign.Spacing.xs)
@@ -100,12 +107,12 @@ struct ProPaywallView: View {
     private var hero: some View {
         ZStack(alignment: .bottom) {
             TZSkyArtwork(hour: 9.5)
-                .frame(height: 170)
+                .frame(height: 120)
                 .clipShape(RoundedRectangle(cornerRadius: TZDesign.Radius.largeTile, style: .continuous))
-            TZMascot(mood: .celebrating, size: 120)
-                .offset(y: 28)
+            TZMascot(mood: .celebrating, size: 90)
+                .offset(y: 20)
         }
-        .padding(.bottom, 28)
+        .padding(.bottom, 20)
         .padding(.top, TZDesign.Spacing.xs)
     }
 

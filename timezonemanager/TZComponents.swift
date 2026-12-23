@@ -8,6 +8,9 @@ struct TZPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(TZDesign.Typography.headline)
+            .multilineTextAlignment(.center)
+            // Pinned buttons stop growing before they push the content off the screen.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .foregroundStyle(TZDesign.Colors.onPrimary)
             .frame(maxWidth: .infinity, minHeight: TZDesign.Spacing.primaryControl)
             .padding(.horizontal, TZDesign.Spacing.m)
@@ -23,6 +26,8 @@ struct TZSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(TZDesign.Typography.headline)
+            .multilineTextAlignment(.center)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .foregroundStyle(TZDesign.Colors.primary)
             .frame(maxWidth: .infinity, minHeight: TZDesign.Spacing.primaryControl)
             .padding(.horizontal, TZDesign.Spacing.m)

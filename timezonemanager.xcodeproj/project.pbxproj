@@ -391,7 +391,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = TimezoneEasyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = JZNPKB7CRS;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TimezoneEasyWidget/Info.plist;
@@ -420,7 +420,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = TimezoneEasyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = JZNPKB7CRS;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TimezoneEasyWidget/Info.plist;
@@ -657,7 +657,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = JZNPKB7CRS;
 				ENABLE_PREVIEWS = YES;
 				GAD_APPLICATION_IDENTIFIER = "ca-app-pub-3940256099942544~1458002511";
@@ -665,7 +665,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				CODE_SIGN_ENTITLEMENTS = timezonemanager.entitlements;
-				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy Pro";
+				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -697,7 +697,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = JZNPKB7CRS;
 				ENABLE_PREVIEWS = YES;
 				GAD_APPLICATION_IDENTIFIER = "ca-app-pub-3940256099942544~1458002511";
@@ -705,7 +705,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				CODE_SIGN_ENTITLEMENTS = timezonemanager.entitlements;
-				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy Pro";
+				INFOPLIST_KEY_CFBundleDisplayName = "Timezone Easy";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
