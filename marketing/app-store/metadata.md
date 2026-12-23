@@ -44,7 +44,6 @@ PRO, ONE PURCHASE
 • Live availability: "Working · 3h left"
 • Start-of-work alerts
 • Hints for big dates like Christmas and New Year
-• No ads
 One purchase, yours forever. No subscription.
 ```
 
@@ -90,7 +89,6 @@ PRO, UMA COMPRA SÓ
 • Disponibilidade ao vivo: "Trabalhando · faltam 3h"
 • Aviso de início do expediente
 • Aviso de datas grandes como Natal e Ano-Novo
-• Sem anúncios
 Uma compra, seu para sempre. Sem assinatura.
 ```
 
@@ -136,7 +134,6 @@ PRO, UN SOLO PAGO
 • Disponibilidad en vivo: "Trabajando · quedan 3 h"
 • Aviso de inicio de jornada
 • Aviso de fechas importantes como Navidad y Año Nuevo
-• Sin anuncios
 Un solo pago, tuyo para siempre. Sin suscripción.
 ```
 
