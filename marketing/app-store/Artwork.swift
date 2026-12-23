@@ -151,11 +151,13 @@ struct Pin: View {
 
 struct Moon: View {
     var body: some View {
+        // A crescent: the bite is cut out, so it works on any background.
         ZStack {
             Circle().fill(Color(hex: 0xF4F1FF)).frame(width: 64)
-            Circle().fill(Color.night).frame(width: 54).offset(x: 18, y: -10)
+            Circle().frame(width: 54).offset(x: 18, y: -10).blendMode(.destinationOut)
         }
-        .frame(width: 70, height: 70).clipped()
+        .compositingGroup()
+        .frame(width: 70, height: 70)
     }
 }
 

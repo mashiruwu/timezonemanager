@@ -293,6 +293,8 @@ private struct FlowChips: View {
                 TZPill(title: LocalizedStringKey(item), isSelected: false) { onTap(item) }
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 
